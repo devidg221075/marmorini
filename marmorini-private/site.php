@@ -47,14 +47,25 @@ const SERVICE_ICONS=[
  '<path d="M24 45V25M18 45h12M20 25h8v-6h-8zM16 17C13 12 9 10 4 10M19 13C18 8 15 5 11 3M32 17c3-5 7-7 12-7M29 13c1-5 4-8 8-10M24 12V4"/>',
  '<path d="M43 13a11 11 0 0 1-15 13L12 42a5 5 0 0 1-7-7l16-16A11 11 0 0 1 34 4l-6 7 1 7 7 1z"/>'
 ];
+function icon($body){return '<svg aria-hidden="true" viewBox="0 0 48 48" stroke="currentColor" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">'.$body.'</svg>';}
+function serviceStrip(){
+ global $pages,$base;$out='';
+ foreach(SERVICE_ICONS as $j=>$body)$out.='<a href="'.$base.$pages[$j+5]['slug'].'">'.icon($body).'<span>'.h($pages[$j+5]['name']).'</span></a>';
+ return '<div class="strip"><div class="wrap">'.$out.'</div></div>';
+}
+// Solo su telefono. Nelle pagine con modulo manca, per non coprire i campi con la tastiera aperta.
+function callBar(){
+ global $id,$base,$tel,$pages;
+ if($id===3||$id===4)return '';
+ return '<div class="barra"><a href="tel:'.h($tel).'">'.icon('<path d="M7 5q2-2 6-1l6 10q1 2-1 4l-4 4q4 8 12 12l4-4q2-2 4-1l10 6q1 4-1 6-4 6-13 3C17 40 8 31 4 18Q1 9 7 5Z"/>').'Chiama</a><a class="main" href="'.$base.$pages[4]['slug'].'">Preventivo</a></div>';
+}
 // Menu unico per tutte le pagine: i nomi seguono quelli del pannello.
 function siteMenu(){
  global $id,$pages,$base;
- $svg=fn($body)=>'<svg aria-hidden="true" viewBox="0 0 48 48" stroke="currentColor" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">'.$body.'</svg>';
  $link=fn($i,$html)=>'<a href="'.($base.$pages[$i]['slug']?:'./').'"'.($i===$id?' aria-current="page"':'').'>'.$html.'</a>';
  $group=fn($key,$label,$on,$body)=>'<div class="nav-group"><button type="button" class="expand'.($on?' current':'').'" aria-controls="voci-'.$key.'" aria-expanded="false">'.$label.'<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="m3 6 5 5 5-5"/></svg></button><div id="voci-'.$key.'" class="voci '.$key.'" hidden>'.$body.'</div></div>';
  $services='';
- foreach(SERVICE_ICONS as $j=>$icon)$services.=$link($j+5,$svg($icon).'<span>'.h($pages[$j+5]['name']).'</span>');
+ foreach(SERVICE_ICONS as $j=>$icon)$services.=$link($j+5,icon($icon).'<span>'.h($pages[$j+5]['name']).'</span>');
  $services='<div class="mega-grid">'.$services.'</div><div class="mega-foot">'.$link(2,'Tutti i servizi e domande frequenti').'</div>';
  $contacts=$link(3,'<span>Recapiti e assistenza</span>').$link(4,'<span>'.h($pages[4]['name']).'</span>').$link(14,'<span>'.h($pages[14]['name']).'</span>');
  return '<nav id="menu" aria-label="Menu principale">'.$link(0,'Home').$link(1,h($pages[1]['name'])).$group('mega','Servizi',$id===2||($id>=5&&$id<=13),$services).$group('piccolo','Contatti',in_array($id,[3,4,14],true),$contacts).'</nav>';
