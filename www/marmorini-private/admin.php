@@ -84,6 +84,7 @@ if($op)try{
  unset($r);
  writeState('crm',$v,$rev);answer(['ok'=>true]);
  }
+ if($op==='mailtest'){require_once __DIR__.'/mail.php';answer(['ok'=>true]+mailCheck(readState('cms')[1]));}
  if($op==='retry'){
  $db->beginTransaction();[$rr,$crm]=readState('crm',true);
  foreach($crm['reqs'] as &$r)if($r['id']===$v['id']){

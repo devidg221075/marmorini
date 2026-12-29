@@ -105,6 +105,8 @@ POSTA · DA PROVARE SOLO DOPO L'INSTALLAZIONE
   password e 587 STARTTLS o 465 TLS. Usa un certificato valido.
   Nessun servizio esterno è configurato nello ZIP. La libreria PHPMailer
   è inclusa, con licenza in marmorini-private/vendor/LICENSE.
+• In Impostazioni → Posta SMTP il pulsante Invia email di prova scrive
+  alla casella di test e, se non parte, spiega il motivo.
 • Solo quando vuoi iniziare il collaudo, abilita SMTP mantenendo Test.
   Invia una richiesta fittizia per modulo e prova una risposta manuale.
   Verifica ricezione, spam, mittente, Reply-To, logo, testo e resa mobile.

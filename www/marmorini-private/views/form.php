@@ -1,6 +1,6 @@
 <section class="request <?=h($mod['style'])?>">
 <h2><?=h($mod['title'])?></h2>
-<?php if($msg):?><p id="richiesta" role="status"><?=h($msg)?></p>
+<?php if($msg):?><p id="richiesta" role="status"><?=h($msg)?></p><?php if($ship):?><img src="<?=$base?>posta.php?<?=time()?>" alt="" width="1" height="1" style="position:absolute;opacity:0"><?php endif;?>
 <?php elseif(!$mod['enabled']):?><p>Il modulo è temporaneamente sospeso. Chiamaci al <?=h($s['tel'])?>.</p>
 <?php else:?>
 <?php if($wrong):?><p class="form-error" role="alert"><?=h($wrong)?></p><?php endif;?>

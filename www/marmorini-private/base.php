@@ -61,6 +61,7 @@ function upgradeCms(){
 // Aggiunge la data del file, così browser e server non riusano CSS e script vecchi.
 function asset($path){return $path.'?v='.(@filemtime(SITE.'/'.ltrim($path,'./'))?:1);}
 function putState($k,$v){sql('INSERT INTO @#state VALUES (?,1,?) ON DUPLICATE KEY UPDATE rev=rev+1,payload=VALUES(payload)',[$k,js($v)]);}
+function canDetach(){return function_exists('fastcgi_finish_request')||function_exists('litespeed_finish_request');}
 // Esegue il lavoro dopo aver risposto al browser. Con $detached salta se il server non può staccare la risposta.
 function later($work,$detached=false){
  register_shutdown_function(function()use($work,$detached){

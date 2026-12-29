@@ -8,6 +8,23 @@ let {reqs,people}=crm
 const host='../',example={name:'Giulia Rossi',email:'giulia@example.com',tel:'',town:'Arezzo'}
 const src=s=>s?.startsWith('data:')?s:s?.startsWith('up-')?'../foto.php?f='+s:'../assets/'+s
 let busy=false
+async function mailTest(){
+ const box=$('#mailtest')
+ if(busy)return
+ busy=true
+ box.innerHTML=note('Spedizione in corso, può volerci mezzo minuto.')
+ try{
+  const fd=new FormData()
+  Object.entries({op:'mailtest',csrf:initial.csrf,data:'{}',rev:0}).forEach(([k,v])=>fd.append(k,v))
+  const res=await fetch('./',{method:'POST',body:fd})
+  if(!res.ok)throw Error('Il server non ha risposto. Ricarica il pannello e riprova.')
+  const out=await res.json()
+  if(!out.ok)throw Error(out.error)
+  const about=`<small>Server ${esc(out.server)}<br>Da ${esc(out.from)}<br>A ${esc(out.to)}</small>`
+  box.innerHTML=out.sent?note('<b>Partita.</b> Il server di posta l’ha accettata. Se non la trovi, guarda nello spam.'+about,'inbox'):note(`<b>Non partita.</b> ${esc(out.why)}`+about+(out.log?`<small style="white-space:pre-wrap">${esc(out.log)}</small>`:''),'warn')
+ }catch(e){box.innerHTML=note(esc(e.message),'warn')}
+ busy=false
+}
 async function sync(op,data,rev){
  if(busy)return
  busy=true
@@ -62,7 +79,7 @@ function policy(){
 function config(){
  return heading('Impostazioni','Configurazione e accesso.')+tabs(['Azienda','Posta SMTP','Accesso'],'tab',tab)+`<section class="pane stack" style="max-width:760px">${[
  ()=>form('settings',input('Nome visualizzato','name',settings.name,'text','required')+pair(input('Telefono','tel',settings.tel,'tel','required'),input('Email pubblica e mittente SMTP','email',settings.email,'email','required'))+input('Indirizzo','addr',settings.addr,'text','required')+input('Amministratore','admin',settings.admin,'text','required')+check('Permetti indicizzazione sul dominio definitivo','live',settings.live)+note('Verifica ragione sociale, recapiti e informativa anche nella sezione Privacy.')),
- ()=>form('smtp',note(routing.test?'Modalità test · '+esc(routing.address):'Produzione · destinatari reali','warn')+check('Abilita invii SMTP','enabled',smtp.enabled)+pair(input('Server SMTP','host',smtp.host),sel('Porta · 587 STARTTLS / 465 TLS','port',['587','465'],String(smtp.port)))+input('Utente SMTP','user',smtp.user)+input('Password · lascia vuoto per mantenere quella salvata','pass','','password')+note('Se cambi server o utente, reinserisci la password. Mittente · '+esc(settings.email)),'Salva configurazione'),
+ ()=>form('smtp',note(routing.test?'Modalità test · '+esc(routing.address):'Produzione · destinatari reali','warn')+check('Abilita invii SMTP','enabled',smtp.enabled)+pair(input('Server SMTP','host',smtp.host),sel('Porta · 587 STARTTLS / 465 TLS','port',['587','465'],String(smtp.port)))+input('Utente SMTP','user',smtp.user)+input('Password · lascia vuoto per mantenere quella salvata','pass','','password')+note('Se cambi server o utente, reinserisci la password. Mittente · '+esc(settings.email)),'Salva configurazione')+`<hr><h2>Prova la spedizione</h2><p>Usa i dati salvati e scrive a ${esc(routing.address)||'una casella ancora da indicare'}. Se qualcosa non va, ti dice che cosa.</p><div>${btn('Invia email di prova','mailtest','mail','btn soft')}</div><div id="mailtest" role="status"></div>`,
  ()=>form('password',note('Account · '+esc(initial.login))+input('Password attuale','old','','password','required')+input('Nuova password','password','','password','required minlength="14"')+input('Ripeti password','repeat','','password','required'),'Aggiorna e accedi di nuovo')
  ][tab]()}</section>`
 }
@@ -203,6 +220,7 @@ case 'new':newRequest();break
 case 'req':detail(id);break
 case 'next':{let r=reqs.find(x=>x.id===id);r.status=1;delete r.closed;delete r.job;persist('crm');break}
 case 'won':case 'lost':{let r=reqs.find(x=>x.id===id);r.status=3;r.closed=date();r.job=key==='won';persist('crm');break}
+case 'mailtest':mailTest();break
 case 'retry':sync('retry',{id},initial.crmRev);break
 case 'person':person(id);break
 

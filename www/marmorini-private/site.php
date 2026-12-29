@@ -77,7 +77,7 @@ function cookieNotice(){
  return '<section id="avviso" class="avviso" aria-label="Avviso cookie" data-v="'.count($c['versions']).'" hidden><p>'.nl2br(h($c['notice']['text'])).($c['privacySettings']['analytics']?' Contiamo le visite in forma aggregata, senza cookie.':'').'</p><div><a href="'.$base.'contatti/privacy-policy/#cookie">Leggi l’informativa</a><button type="button" class="pill">Ho capito</button></div></section>';
 }
 if($id===3||$id===4){
- sessionOpen('FMmodulo',false);$which=$id-3;$mod=$c['mods'][$which];$msg=$_SESSION['success'.$id]??'';unset($_SESSION['success'.$id]);
+ sessionOpen('FMmodulo',false);$which=$id-3;$mod=$c['mods'][$which];$msg=$_SESSION['success'.$id]??'';$ship=$msg&&!empty($_SESSION['spedisci']);if($ship)unset($_SESSION['spedisci']);unset($_SESSION['success'.$id]);
  $typed=[];$wrong='';
  if($_SERVER['REQUEST_METHOD']==='POST'){
  $nonce=post('nonce');
@@ -104,10 +104,12 @@ if($id===3||$id===4){
  require_once __DIR__.'/jobs.php';
  $on=readState('smtp')[1]['enabled'];$test=$c['routing']['test'];
  $db->beginTransaction();[$rev,$crm]=readState('crm',true);
- $r=['id'=>random_int(100000000,999999999999),'p'=>count($crm['people']),'form'=>$which,'type'=>$which?0:($svc===8?1:2),'svc'=>$svc,'body'=>$body,'status'=>0,'when'=>date('d/m/Y H:i'),'date'=>date('Y-m-d'),'policy'=>$policy,'replies'=>[],'delivery'=>$on?'Invio in corso':'Invii sospesi','queue'=>$on?[mailJob(0,$test),mailJob(1,$test)]:[]];
+ $r=['id'=>random_int(100000000,999999999999),'p'=>count($crm['people']),'form'=>$which,'type'=>$which?0:($svc===8?1:2),'svc'=>$svc,'body'=>$body,'status'=>0,'when'=>date('d/m/Y H:i'),'date'=>date('Y-m-d'),'policy'=>$policy,'replies'=>[],'delivery'=>$on?'Invio in corso':'Invii sospesi','queue'=>$on?array_map(fn($n)=>['next'=>canDetach()?time()+600:time()]+mailJob($n,$test),[0,1]):[]];
  $crm['people'][]=$person;array_unshift($crm['reqs'],$r);writeState('crm',$crm,$rev);$db->commit();
  $_SESSION['done'.$id]=$nonce;unset($_SESSION['form'.$id]);$_SESSION['success'.$id]=$mod['confirm'];
- if($on)later(fn()=>processQueue($r['id'],2));
+ // Se il server non sa rispondere e poi lavorare, le email partono dalla pagina di conferma.
+ if($on&&canDetach())later(fn()=>processQueue($r['id'],2));
+ elseif($on)$_SESSION['spedisci']=true;
  redirect('./#richiesta');
  }
  http_response_code(422);

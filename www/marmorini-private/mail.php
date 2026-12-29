@@ -47,3 +47,33 @@ function sendReset($s,$smtp,$to,$link){
  fillMailer($mail,$s,'Nuova password',$body,'<h1 style="font-size:27px">Nuova password</h1><p>Il link vale 30 minuti e funziona una sola volta.</p><p><a href="'.h($link).'" style="display:inline-block;background:#103eda;color:white;padding:14px 26px;border-radius:40px;text-decoration:none;font-weight:bold">Scegli la password</a></p><p>Se non l’hai chiesto tu, ignora il messaggio. La password attuale resta valida.</p>',false);
  $mail->send();
 }
+// Spedisce una prova alla casella di test e spiega che cosa è andato storto, senza mostrare credenziali.
+function mailCheck($c){
+ $s=$c['settings'];$smtp=readState('smtp')[1];$to=$c['routing']['address'];$log=[];
+ check($smtp['host']!==''&&$smtp['user']!==''&&$smtp['pass']!=='','Compila server, utente e password, poi salva.');
+ check(emailOk($to),'Manca la casella di prova. Inseriscila in Email e notifiche, Destinatari.');
+ $about=['server'=>$smtp['host'].' · porta '.$smtp['port'],'from'=>$s['email'],'to'=>$to];
+ try{
+  $mail=newMailer($s,$smtp);$mail->SMTPDebug=2;
+  $mail->Debugoutput=function($line)use(&$log){if(!str_starts_with($line,'CLIENT'))$log[]=trim($line);};
+  $mail->addAddress($to);$mail->Subject='[TEST] Prova di spedizione dal sito';
+  fillMailer($mail,$s,'La posta funziona.','Questa prova è partita dal pannello del sito.','<h1 style="font-size:27px">La posta funziona.</h1><p>Questa prova è partita dal pannello del sito.</p>',false);
+  $mail->send();
+  return $about+['sent'=>true];
+ }catch(DomainException $e){$why=$e->getMessage();
+ }catch(Throwable $e){
+  $all=implode("\n",$log)."\n".$e->getMessage();
+  $why=match(true){
+   (bool)preg_match("/CN=`([^']+)' did not match/",$all,$m)=>'Il certificato del server vale per un altro nome. Come server SMTP scrivi: '.$m[1],
+   (bool)preg_match('/certificate|SSL operation|crypto/i',$all)=>'Il collegamento protetto non riesce. Prova l’altra porta, oppure usa il nome del server indicato dal provider: il certificato potrebbe non coprire questo.',
+   (bool)preg_match('/getaddrinfo|name or service|no address/i',$all)=>'Questo server non esiste. Controlla come è scritto.',
+   (bool)preg_match('/refused/i',$all)=>'Il server rifiuta il collegamento su questa porta. Prova l’altra.',
+   (bool)preg_match('/timed out|timeout|unreachable/i',$all)=>'Il server non risponde. Prova l’altra porta. Se non basta, il provider blocca la posta in uscita dal sito.',
+   (bool)preg_match('/\b53[0-9]\b|authenticate/i',$all)=>'Utente o password non accettati. Usa l’indirizzo completo e la password della casella, non quella di cPanel.',
+   str_contains($all,'MAIL FROM')=>'Il server non accetta questo mittente. In Azienda usa la stessa casella con cui accedi alla posta.',
+   str_contains($all,'recipients failed')=>'Il server rifiuta la casella di prova. Controlla come è scritta.',
+   default=>'Il server ha interrotto la spedizione.'
+  };
+ }
+ return $about+['sent'=>false,'why'=>$why,'log'=>mb_substr(implode("\n",array_slice($log,-6)),0,900)];
+}
