@@ -44,4 +44,4 @@
 <footer><div class="wrap"><div class="legal"><a class="logo" href="../"><img src="../assets/bianco.png" alt="F.lli Marmorini" width="344" height="120"></a><p>F.lli Marmorini di Federico &amp; Stefano s.n.c.<br>Partita IVA 00316300516</p>
 <a href="../contatti/">Contatti</a><a href="../contatti/privacy-policy/">Privacy</a><a href="../contatti/privacy-policy/#cookie">Cookie</a><a href="#home">Torna in alto</a></div>
 <div class="credits">© <?=h($s['name'])?> <a href="https://www.colorservice.it" target="_blank" rel="noopener">Realizzato da COLORSERVICE.IT</a></div></div></footer>
-<script src="../homepage.js"></script></body></html>
+<?=cookieNotice()?><script src="../homepage.js"></script></body></html>

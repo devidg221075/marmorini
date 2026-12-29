@@ -23,7 +23,7 @@ PRIMA INSTALLAZIONE
    tieni marmorini-private come sua sorella, fuori da ogni radice web.
    Non creare collegamenti pubblici alla cartella privata.
    Non caricare mai lo ZIP nella cartella web e rimuovilo dal server
-   dopo l'estrazione. Trattalo come riservato. Contiene il codice iniziale.
+   dopo l'estrazione.
 
 3. PHP 8.3, sessioni, PDO MySQL, mbstring, OpenSSL, fileinfo, GD con
    WebP. Consigliati memory_limit 256M, post_max_size 16M o superiore.
@@ -43,7 +43,10 @@ PRIMA INSTALLAZIONE
    Usa i nomi completi di database e utente, incluso il prefisso cPanel.
 
 5. Apri /installazione/ sul sottodominio via HTTPS.
-   • Incolla il codice da marmorini-private/CODICE.txt.
+   • Il codice di attivazione non è nel repository. Crea tu il file
+     marmorini-private/CODICE.txt con almeno 32 caratteri casuali, ad
+     esempio con: openssl rand -hex 20 > marmorini-private/CODICE.txt
+     Poi incollalo nel wizard.
    • Compila host (normalmente localhost), porta (3306), nome database,
      utente, password e prefisso libero, ad esempio fm_.
    • Indica nome amministratore, email di accesso, password unica di
@@ -64,8 +67,17 @@ PRIMA INSTALLAZIONE
    poter leggere la password SMTP cifrata nel database.
    Dopo il primo accesso rimuovi dal server CODICE.txt e, se vuoi,
    www/installazione/. Puoi revocare CREATE a installazione completata.
-   Conserva in luogo sicuro la password amministratore. Non è previsto
-   il recupero via email o la gestione di più account.
+   Conserva in luogo sicuro la password amministratore. Il recupero via
+   email funziona solo con la posta SMTP attiva e dopo il primo accesso
+   al pannello. Non è prevista la gestione di più account.
+
+7. In cPanel → Cron jobs aggiungi un'operazione ogni 10 minuti (*/10):
+   php /home/UTENTE/marmorini/marmorini-private/cron.php
+   Usa il percorso di PHP 8.3 indicato dal provider, spesso
+   /opt/cpanel/ea-php83/root/usr/bin/php. Il cron reinvia le email non
+   partite e cancella le pratiche scadute. Senza cron la cancellazione
+   avviene comunque alla prima visita del giorno. Il reinvio parte invece
+   aprendo il pannello, se il server lo permette, o con Riprova ora.
 
 COLLAUDO PRIMA DELLE EMAIL
 
@@ -107,8 +119,11 @@ POSTA · DA PROVARE SOLO DOPO L'INSTALLAZIONE
   L'anteprima grafica è indicativa. L'accettazione SMTP non garantisce
   la consegna alla casella. L'applicazione non legge la posta in arrivo.
 • Se l'invio fallisce, verifica in Richieste. La pratica è registrata
-  prima del tentativo. Nessuna coda o reinvio automatico per i messaggi
-  sospesi o falliti. Risposte di test e note non chiudono la richiesta.
+  prima del tentativo. Se l'invio fallisce il sistema riprova dopo
+  10 minuti, 1 ora, 6 ore e 24 ore. Dopo il quinto tentativo la bacheca
+  mostra un avviso con Riprova ora. Le email create con SMTP spento non
+  vengono recuperate. Quelle di prova in attesa si annullano passando
+  a Produzione. Risposte di test e note non chiudono la richiesta.
 • Prima della pubblicazione elimina i dati di prova, verifica nuovamente
   gli indirizzi interni, passa a Produzione solo dopo il collaudo.
 
@@ -118,10 +133,15 @@ PRIVACY, STATISTICHE E RILASCIO
   provider effettivi tempi di log e backup, localizzazione nello SEE,
   assistenza e posta. Il testo considera risposta, assistenza e preventivi,
   senza marketing o elaborazione delle richieste con IA.
-  Le note interne di conservazione non modificano il testo pubblico.
-  La revisione a 90 giorni è un promemoria modificabile. La cancellazione
-  è manuale e va applicata anche a caselle, esportazioni e altre copie.
-• Le statistiche sono facoltative e disattivate. Se le attivi, l'app
+  Chiudendo una pratica scegli tra lavoro acquisito e senza lavoro. Le
+  seconde vengono eliminate dopo 12 mesi, termine modificabile che
+  aggiorna anche l'informativa. Le pratiche mai chiuse restano: vengono
+  segnalate dopo 90 giorni. Le email nella casella aziendale vanno
+  eliminate a mano con lo stesso termine, come promesso nel testo.
+• L'avviso cookie si modifica in Privacy e cookie → Avviso cookie. È solo
+  informativo perché il sito usa soltanto strumenti tecnici. Se aggiungi
+  Analytics, Pixel o mappe serve un banner con consenso preventivo.
+• Le statistiche sono facoltative e già attive. L'app
   conserva conteggi separati per giorno fino a 90 giorni, con pulizia
   alla visita successiva e cancellazione alla disattivazione. Mostra
   passaggi diretti da 10 occorrenze. Area Italia/estero solo se il server

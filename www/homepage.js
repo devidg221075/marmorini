@@ -54,3 +54,14 @@ if(indice){
  indice.open=innerWidth>920;
  indice.addEventListener('click',e=>{if(e.target.closest('a')&&innerWidth<=920)indice.open=false});
 }
+const avviso=one('#avviso');
+if(avviso){
+ const key='fm-avviso',v=avviso.dataset.v;
+ let seen=null;
+ try{seen=localStorage.getItem(key)}catch{}
+ avviso.hidden=seen===v;
+ avviso.querySelector('button').onclick=()=>{
+  try{localStorage.setItem(key,v)}catch{}
+  avviso.hidden=true;
+ };
+}

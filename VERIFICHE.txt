@@ -33,3 +33,14 @@ DA VERIFICARE SUL SERVER
 Questo archivio non contiene password di accesso, utenti di esempio,
 configurazione di prova o copie di database. Il codice di attivazione
 privato è separato dai file pubblici e va custodito.
+
+SECONDO COLLAUDO · 29 dicembre 2026
+Ambiente temporaneo Linux, PHP 8.3.6, MariaDB 10.11.14, Chromium e un
+server SMTP finto locale. Dati fittizi. Esito positivo su:
+• avviso cookie, chiusura, ricomparsa con una nuova informativa;
+• modulo inviato dopo una modifica nel pannello, con sessione scaduta e
+  con doppio clic, senza perdere dati e senza duplicati;
+• coda email con posta spenta, cinque tentativi, avviso e reinvio;
+• cancellazione delle pratiche scadute, conservando lavori e aperte;
+• recupero password con link a uso singolo e chiusura delle sessioni.
+Restano da fare sul server reale i controlli elencati sopra, cron incluso.

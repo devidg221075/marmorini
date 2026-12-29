@@ -25,37 +25,61 @@ function picture($i,$field,$class=''){
  $g=$c['gallery'][$pages[$i][$field]]??null;
  return $g?'<img class="'.h($class).'" src="'.h($base.imageUrl($g['src'])).'" alt="'.h($g['alt']).'" '.($class?'fetchpriority="high"':'loading="lazy"').' width="'.($class==='man'?550:500).'" height="'.($class==='man'?770:500).'">':'';
 }
+function monthsText($n){return (int)$n===1?'1 mese':(int)$n.' mesi';}
 function policyText(){
  global $c;$a=$c['privacySettings'];$out='';
- foreach(explode("\n\n",str_replace('{email_privacy}',$a['mail'],$c['privacy'])) as $v){
+ foreach(explode("\n\n",strtr($c['privacy'],['{email_privacy}'=>$a['mail'],'{conservazione}'=>monthsText($a['months']??12)])) as $v){
  $tag=mb_strlen($v)<75?'h2':'p';$cookie=stripos($v,'Cookie e servizi')===0;
- $out.='<'.$tag.($cookie?' id="cookie"':'').'>'.nl2br(h($v)).'</'.$tag.'>';
+ $out.='<'.$tag.($cookie?' id="cookie"':'').'>'.preg_replace('~\[([^\]\[]+)\]\((https://[^\s()]+)\)~','<a href="$2" target="_blank" rel="noopener">$1</a>',nl2br(h($v))).'</'.$tag.'>';
  }
- if($a['analytics'])$out.='<h2>Statistiche aggregate</h2><p>Per capire quali pagine sono utili, sulla base del legittimo interesse a migliorare il sito, contiamo per 90 giorni pagine, passaggi diretti, canali, fasce orarie e famiglie di browser, sistemi e dispositivi. Se già disponibili, contiamo per fasce la larghezza della finestra e la provenienza Italia o estero. I conteggi non contengono IP, URL di provenienza, cookie o identificativi dei visitatori. Puoi opporti contattandoci o attivando Do Not Track.</p>';
+ if($a['analytics'])$out.='<h2>Statistiche aggregate</h2><p>'.h(STATS_TEXT).'</p>';
  return $out;
 }
+// Avviso cookie: resta nascosto senza JavaScript e ricompare se cambia l'informativa.
+function cookieNotice(){
+ global $c,$base;
+ if(empty($c['notice']['on']))return '';
+ return '<section id="avviso" class="avviso" aria-label="Avviso cookie" data-v="'.count($c['versions']).'" hidden><p>'.nl2br(h($c['notice']['text'])).($c['privacySettings']['analytics']?' Contiamo le visite in forma aggregata, senza cookie.':'').'</p><div><a href="'.$base.'contatti/privacy-policy/#cookie">Leggi l’informativa</a><button type="button" class="pill">Ho capito</button></div></section>';
+}
 if($id===3||$id===4){
- sessionOpen('FMmodulo');$which=$id-3;$mod=$c['mods'][$which];$msg=$_SESSION['success'.$id]??'';unset($_SESSION['success'.$id]);
+ sessionOpen('FMmodulo',false);$which=$id-3;$mod=$c['mods'][$which];$msg=$_SESSION['success'.$id]??'';unset($_SESSION['success'.$id]);
+ $typed=[];$wrong='';
  if($_SERVER['REQUEST_METHOD']==='POST'){
- check(hash_equals($_SESSION['form'.$id]??'missing',post('nonce'))&&post('nonce')!=='missing'&&$mod['enabled']&&post('website')===''&&post('read')==='1'&&(int)post('revision')===$revision,'Modulo aggiornato o incompleto. Ricarica la pagina e riprova.');
- limitRate('form',8);
- $person=['name'=>post('name'),'email'=>post('email'),'tel'=>$mod['phone']?post('tel'):'','town'=>$mod['town']?post('town'):''];
- $body=post('message');check(emailOk($person['email'])&&$person['name']!==''&&$body!==''&&mb_strlen($body)<=3000&&mb_strlen($person['name'])<=120&&mb_strlen($person['tel'])<=40&&mb_strlen($person['town'])<=100,'Controlla i dati inseriti.');
- $svc=$mod['service']?(int)post('service'):9;if($svc<0||$svc>9)$svc=9;
+ $nonce=post('nonce');
+ // Doppio clic: la richiesta è già registrata.
+ if($nonce!==''&&hash_equals($_SESSION['done'.$id]??'',$nonce)){$_SESSION['success'.$id]=$mod['confirm'];redirect('./#richiesta');}
+ foreach(['name','email','tel','town','service','message','read'] as $k)$typed[$k]=str_replace("\r\n","\n",post($k));
+ $person=['name'=>$typed['name'],'email'=>$typed['email'],'tel'=>$mod['phone']?$typed['tel']:'','town'=>$mod['town']?$typed['town']:''];
+ $body=$typed['message'];$policy=(int)post('policy');
+ $wrong=match(true){
+ !$mod['enabled']=>'Il modulo è sospeso.',
+ !hash_equals($_SESSION['csrf'],post('csrf'))||$nonce===''||!hash_equals($_SESSION['form'.$id]??'',$nonce)=>'La pagina era aperta da troppo tempo. Abbiamo tenuto i tuoi dati: controllali e premi di nuovo Invia.',
+ post('website')!==''=>'Invio non riuscito. Riprova o chiamaci.',
+ $person['name']===''||mb_strlen($person['name'])>120=>'Scrivi nome e cognome.',
+ !emailOk($person['email'])=>'Controlla l’indirizzo email.',
+ mb_strlen($person['tel'])>40||mb_strlen($person['town'])>100=>'Controlla telefono e comune.',
+ $body===''||mb_strlen($body)>3000=>'Scrivi un messaggio, massimo 3000 caratteri.',
+ $typed['read']!=='1'=>'Conferma di aver letto l’informativa.',
+ $policy!==count($c['versions'])=>'Abbiamo appena aggiornato l’informativa privacy. Dalle un’occhiata e premi di nuovo Invia: i tuoi dati sono ancora qui.',
+ limitOver('form',8)=>'Troppi invii ravvicinati. Riprova tra 15 minuti o chiamaci.',
+ default=>''
+ };
+ if($wrong===''){
+ $svc=$mod['service']&&$typed['service']!==''?(int)$typed['service']:9;if($svc<0||$svc>9)$svc=9;
+ require_once __DIR__.'/jobs.php';
+ $on=readState('smtp')[1]['enabled'];$test=$c['routing']['test'];
  $db->beginTransaction();[$rev,$crm]=readState('crm',true);
- $r=['id'=>random_int(100000000,999999999999),'p'=>count($crm['people']),'form'=>$which,'type'=>$which?0:($svc===8?1:2),'svc'=>$svc,'body'=>$body,'status'=>0,'when'=>date('d/m/Y H:i'),'date'=>date('Y-m-d'),'policy'=>count($c['versions']),'replies'=>[],'delivery'=>readState('smtp')[1]['enabled']?'Esito da verificare':'Invii sospesi'];
+ $r=['id'=>random_int(100000000,999999999999),'p'=>count($crm['people']),'form'=>$which,'type'=>$which?0:($svc===8?1:2),'svc'=>$svc,'body'=>$body,'status'=>0,'when'=>date('d/m/Y H:i'),'date'=>date('Y-m-d'),'policy'=>$policy,'replies'=>[],'delivery'=>$on?'Invio in corso':'Invii sospesi','queue'=>$on?[mailJob(0,$test),mailJob(1,$test)]:[]];
  $crm['people'][]=$person;array_unshift($crm['reqs'],$r);writeState('crm',$crm,$rev);$db->commit();
- unset($_SESSION['form'.$id]);$_SESSION['success'.$id]=$mod['confirm'];session_write_close();
- if($r['delivery']==='Esito da verificare')try{
- require __DIR__.'/mail.php';
- $delivery='Cliente · '.sendLetter($c,0,$person,$r).' / Gestore · '.sendLetter($c,1,$person,$r);
- $db->beginTransaction();[$rev,$crm]=readState('crm',true);
- foreach($crm['reqs'] as &$row)if($row['id']===$r['id'])$row['delivery']=$delivery;
- writeState('crm',$crm,$rev);$db->commit();
- }catch(Throwable $e){if($db->inTransaction())$db->rollBack();}
+ $_SESSION['done'.$id]=$nonce;unset($_SESSION['form'.$id]);$_SESSION['success'.$id]=$mod['confirm'];
+ if($on)later(fn()=>processQueue($r['id'],2));
  redirect('./#richiesta');
  }
+ http_response_code(422);
+ }
 }
+require_once __DIR__.'/jobs.php';
+try{dailyPurge();}catch(Throwable $e){if($db->inTransaction())$db->rollBack();}
 if($c['privacySettings']['analytics']&&($_SERVER['HTTP_DNT']??'')!=='1'&&($_SERVER['HTTP_SEC_GPC']??'')!=='1'&&$_SERVER['REQUEST_METHOD']==='GET')try{
  $ua=strtolower($_SERVER['HTTP_USER_AGENT']??'');$ref=parse_url($_SERVER['HTTP_REFERER']??'');$domain=strtolower($ref['host']??'');
  $family=function($ar)use($ua){foreach($ar as $k=>$label)if(str_contains($ua,$k))return $label;return 'Altro';};

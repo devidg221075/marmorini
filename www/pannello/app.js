@@ -2,7 +2,7 @@
 const initial=JSON.parse(document.getElementById('payload').textContent)
 const {cms,crm,smtp,stats}=initial
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
-const {pages,faq,gallery,settings,templates,mods,privacySettings,replies,routing,versions}=cms
+const {pages,faq,gallery,settings,templates,mods,privacySettings,replies,routing,versions,notice}=cms
 let privacy=cms.privacy
 let {reqs,people}=crm
 const host='../',example={name:'Giulia Rossi',email:'giulia@example.com',tel:'',town:'Arezzo'}
@@ -40,12 +40,23 @@ function removeItem(what,n){
  }else reqs=reqs.filter(r=>r.id!==n)
  persist('crm')
 }
+// Copia dell'informativa così come la legge il pubblico, per lo storico.
+const months=n=>+n===1?'1 mese':+n+' mesi'
+const snapshot=()=>privacy.replaceAll('{email_privacy}',privacySettings.mail).replaceAll('{conservazione}',months(privacySettings.months))+(privacySettings.analytics?'\n\nStatistiche aggregate\n\n'+initial.statsText:'')
+const newVersion=()=>{const s=snapshot();if(s!==versions.at(-1))versions.push(s)}
+// Giorno in cui la pratica chiusa verrà cancellata, vuoto se non è prevista.
+function expiry(r){
+ if(r.status!==3||r.job||!r.closed)return ''
+ const [y,m,d]=r.closed.split('-').map(Number)
+ return new Date(y,m-1+Number(privacySettings.months),d).toLocaleDateString('it-IT')
+}
 function policy(){
  const ps=privacySettings
- return heading('Privacy e cookie','Informativa e gestione dei dati.')+tabs(['Informativa','Statistiche','Conservazione'],'tab',tab)+`<div class="settings"><section class="pane stack">${[
- ()=>form('policy',input('Email per i diritti','mail',ps.mail,'email','required')+area('Testo pubblico · usa {email_privacy} per il recapito','body',privacy,20)+check('Verificata dal titolare','approval',ps.approval),'Pubblica nuova versione'),
+ return heading('Privacy e cookie','Informativa e gestione dei dati.')+tabs(['Informativa','Statistiche','Conservazione','Avviso cookie'],'tab',tab)+`<div class="settings"><section class="pane stack">${[
+ ()=>form('policy',input('Email per i diritti','mail',ps.mail,'email','required')+area('Testo pubblico · {email_privacy} e {conservazione} si compilano da soli','body',privacy,20)+check('Verificata dal titolare','approval',ps.approval),'Pubblica nuova versione'),
  ()=>form('cookies',check('Attiva conteggi aggregati','analytics',ps.analytics)+note('Disattivando le statistiche vengono eliminati i conteggi. Nessun pixel pubblicitario. L’informativa mostra automaticamente la sezione sulle statistiche quando attive.')),
- ()=>form('retention',input('Promemoria di revisione dopo giorni','days',ps.days,'number','required min=1 max=3650')+input('Ciclo log del server · nota interna','log',ps.log)+input('Ciclo backup · nota interna','backup',ps.backup)+note('Controlla i dati alla chiusura della pratica. La cancellazione è manuale in Richieste e Contatti. Il promemoria non cancella dati.'))
+ ()=>form('retention',input('Cancella le pratiche chiuse dopo mesi','months',ps.months,'number','required min=1 max=120')+note('Alla scadenza il sistema elimina le pratiche chiuse senza lavoro e i contatti rimasti senza richieste. Il termine si aggiorna da solo nell’informativa. Quelle segnate come lavoro acquisito restano.','warn')+input('Segnala le pratiche ancora aperte dopo giorni','days',ps.days,'number','required min=1 max=3650')+input('Ciclo log del server · nota interna','log',ps.log)+input('Ciclo backup · nota interna','backup',ps.backup)+note('La segnalazione non cancella dati. Le email nella casella aziendale vanno eliminate a mano con lo stesso termine.')),
+ ()=>form('notice',check('Mostra l’avviso all’ingresso nel sito','on',notice.on)+area('Testo','text',notice.text,4)+note('Con le statistiche attive si aggiunge da solo “Contiamo le visite in forma aggregata, senza cookie”. Il sito usa solo strumenti tecnici: se aggiungi Analytics, Pixel o mappe serve un banner con consenso.'))
  ][tab]()}</section><section class="pane stack"><h2>Storico</h2>${versions.map((x,i)=>link('Versione '+(i+1),'version:'+i)).reverse().join('')}<a href="../contatti/privacy-policy/" target="_blank" rel="noopener">Apri informativa ↗</a></section></div>`
 }
 function config(){
@@ -109,7 +120,7 @@ $('header').innerHTML=`<button class="mobile icon" aria-label="Menu" data-a="men
 document.title=titles[page]+' · F.lli Marmorini'
 }
 const sprite=(s)=>ico(['bolt','heat','snow','water','heat','sun','sun','water','settings','mail'][s],['','orange','purple','green','orange','','orange','green',''][s])
-function reqRow(r){return `<button class="row" data-a="req:${r.id}">${sprite(r.svc)}<span class="grow"><b>${esc(people[r.p].name)}</b><small>${types[r.type]} · ${services[r.svc]}</small></span><span class="tr">${badge(statusList[r.status],['','orange','green','grey'][r.status])}<small>${esc(r.when)}${r.date<=date(-privacySettings.days)?' · Verifica dati':''}</small></span></button>`}
+function reqRow(r){return `<button class="row" data-a="req:${r.id}">${sprite(r.svc)}<span class="grow"><b>${esc(people[r.p].name)}</b><small>${types[r.type]} · ${services[r.svc]}</small></span><span class="tr">${badge(statusList[r.status],['','orange','green','grey'][r.status])}<small>${esc(r.when)}${r.date<=date(-privacySettings.days)&&r.status!==3?' · Verifica dati':''}</small>${r.failed?.length?badge('Email non consegnata','orange'):''}</span></button>`}
 
 
 
@@ -117,8 +128,9 @@ function reqRow(r){return `<button class="row" data-a="req:${r.id}">${sprite(r.s
 
 const periodSelect=()=>`<select class="compact" aria-label="Periodo" id="period">${[7,30,90].map(x=>`<option value="${x}" ${period===x?'selected':''}>Ultimi ${x} giorni</option>`).join('')}</select>`
 
+const mailAlert=()=>{const bad=reqs.filter(r=>r.failed?.length);return bad.length?`<section class="pane stack"><h2>${bad.length===1?'Un’email non è stata consegnata':'Email non consegnate per '+bad.length+' richieste'}</h2>${bad.slice(0,5).map(reqRow).join('')}</section>`:''}
 const range=()=>`<div class="bar"><h2>Panoramica</h2>${periodSelect()}</div>`
-function home(){let n=active().length,m=active().filter(x=>x.type===0).length;return `<section class="hero"><div class="arch"></div><svg class="wave" viewBox="0 0 590 230" preserveAspectRatio="none">${[0,12,26].map((y,i)=>`<path d="M0 235C215 ${230-y} 206 ${175+y} 308 ${140+y}S500 ${60+y} 600 ${37+y}" stroke="white" opacity="${1-i*.22}" fill="none" stroke-width="1.4"/>`).join('')}</svg><img class="tech" src="../assets/tecnico.png" alt=""><div class="flex cap">${ic('calendar',16)}${fmt(date(),true)}</div><h1>Buongiorno, <em>${esc(settings.admin.trim().split(' ')[0])}.</em></h1><p>Hai <b>${n} ${n===1?'richiesta':'richieste'}</b> da gestire, di cui <b>${m} ${m===1?'preventivo':'preventivi'}</b>.</p><div class="flex">${btn('Nuova richiesta','new','plus')}${btn('Statistiche','go:3','chart','btn soft')}</div></section>${range()}${metrics()}<div class="cols">${panel('Ultime richieste','Vedi tutte','go:1',reqs.slice(0,4).map(reqRow).join('')||empty('Nessuna richiesta ricevuta.'))}${trafficCard()}</div>${charts()}`}
+function home(){let n=active().length,m=active().filter(x=>x.type===0).length;return `<section class="hero"><div class="arch"></div><svg class="wave" viewBox="0 0 590 230" preserveAspectRatio="none">${[0,12,26].map((y,i)=>`<path d="M0 235C215 ${230-y} 206 ${175+y} 308 ${140+y}S500 ${60+y} 600 ${37+y}" stroke="white" opacity="${1-i*.22}" fill="none" stroke-width="1.4"/>`).join('')}</svg><img class="tech" src="../assets/tecnico.png" alt=""><div class="flex cap">${ic('calendar',16)}${fmt(date(),true)}</div><h1>Buongiorno, <em>${esc(settings.admin.trim().split(' ')[0])}.</em></h1><p>Hai <b>${n} ${n===1?'richiesta':'richieste'}</b> da gestire, di cui <b>${m} ${m===1?'preventivo':'preventivi'}</b>.</p><div class="flex">${btn('Nuova richiesta','new','plus')}${btn('Statistiche','go:3','chart','btn soft')}</div></section>${mailAlert()}${range()}${metrics()}<div class="cols">${panel('Ultime richieste','Vedi tutte','go:1',reqs.slice(0,4).map(reqRow).join('')||empty('Nessuna richiesta ricevuta.'))}${trafficCard()}</div>${charts()}`}
 
 
 const findBox=p=>`<input id="find" type="search" class="search" aria-label="${p}" placeholder="${p}">`,results=(s,html)=>`<div id="results" class="${s}">${html}</div><p id="none" hidden>Nessun risultato. Prova con un altro termine.</p>`
@@ -127,7 +139,7 @@ return heading('Richieste',active().length+' da gestire',btn('Nuova richiesta','
 const svcList=()=>sel('Servizio','svc',services),contactFields=(p={})=>input('Nome e cognome','name',p.name,'text','required')+pair(input('Email','email',p.email,'email','required'),input('Telefono','tel',p.tel,'tel'))+input('Comune','town',p.town),personSelect=p=>`<label>Contatto<select name="p">${people.map((x,i)=>`<option value="${i}" ${i===p?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>`
 function newRequest(){modal('Nuova richiesta',form('new',note('Registrazione manuale senza notifiche.')+contactFields()+pair(sel('Tipo','type',types),svcList())+area('Messaggio','body',''),'Aggiungi richiesta','plus'))}
 function detail(id){let r=reqs.find(x=>x.id===id),p=people[r.p]
-modal(types[r.type]+' · '+services[r.svc],`<div class="bar"><div><h3>${esc(p.name)}</h3><small>${esc(p.town)} · ${esc(p.tel)}</small><small>${esc(p.email)}</small></div>${badge(statusList[r.status])}</div><small>${esc(r.when)} · ${esc(r.delivery||'Inserimento manuale')} ${r.policy?' · Informativa v'+esc(r.policy):''}</small>${link('Elimina richiesta','erase:'+id)}<div class="note text">${esc(r.body)}</div><div class="flex wrap">${r.status<2?link(r.status?'Chiudi richiesta':'Prendi in carico','next:'+id):link(r.status===3?'Riapri':'Chiudi richiesta','next:'+id)}</div>${r.replies.map(t=>note('<b>Risposta</b><div class="text">'+esc(t)+'</div>','inbox')).join('')}`+form('reply:'+id,`<h3 class="split">Rispondi a ${esc(p.name.split(' ')[0])}</h3><label>Risposte pronte<select id="reply" data-id="${id}"><option value="">Scrivi da zero</option>${replies.map(([n],i)=>`<option value="${i}">${esc(n)}</option>`).join('')}</select></label>`+input('Oggetto','subject',`Re: ${types[r.type]} · ${services[r.svc]}`,'text','required')+area('Messaggio','message','',5)+routeNote(p.email)+btn('Anteprima grafica','replyview:'+id,'eye','btn soft')+'<div id="replyview"></div>',smtp.enabled?(routing.test?'Invia alla casella test':'Invia al cliente'):'Salva come nota senza inviare','send'))}
+modal(types[r.type]+' · '+services[r.svc],`<div class="bar"><div><h3>${esc(p.name)}</h3><small>${esc(p.town)} · ${esc(p.tel)}</small><small>${esc(p.email)}</small></div>${badge(statusList[r.status])}</div><small>${esc(r.when)} · ${esc(r.delivery||'Inserimento manuale')} ${r.policy?' · Informativa v'+esc(r.policy):''}</small>${link('Elimina richiesta','erase:'+id)}<div class="note text">${esc(r.body)}</div>${r.failed?.length||r.queue?.length?note((r.failed?.length?'Email non consegnata. Controlla la posta SMTP e riprova. ':'Email in attesa di un nuovo tentativo. ')+link('Riprova ora','retry:'+id),'warn'):''}<div class="flex wrap">${r.status===0?link('Prendi in carico','next:'+id):''}${r.status===3?link('Riapri','next:'+id):link('Chiudi · lavoro acquisito','won:'+id)+link('Chiudi senza lavoro','lost:'+id)}</div>${r.status===3?`<small>${r.job?'Lavoro acquisito · nessuna cancellazione automatica':expiry(r)?'Cancellazione automatica dal '+expiry(r):''}</small>`:''}${r.replies.map(t=>note('<b>Risposta</b><div class="text">'+esc(t)+'</div>','inbox')).join('')}`+form('reply:'+id,`<h3 class="split">Rispondi a ${esc(p.name.split(' ')[0])}</h3><label>Risposte pronte<select id="reply" data-id="${id}"><option value="">Scrivi da zero</option>${replies.map(([n],i)=>`<option value="${i}">${esc(n)}</option>`).join('')}</select></label>`+input('Oggetto','subject',`Re: ${types[r.type]} · ${services[r.svc]}`,'text','required')+area('Messaggio','message','',5)+routeNote(p.email)+btn('Anteprima grafica','replyview:'+id,'eye','btn soft')+'<div id="replyview"></div>',smtp.enabled?(routing.test?'Invia alla casella test':'Invia al cliente'):'Salva come nota senza inviare','send'))}
 
 
 
@@ -189,7 +201,9 @@ case 'tab':tab=id;render();break
 case 'tmpl':tmpl=id;render();break
 case 'new':newRequest();break
 case 'req':detail(id);break
-case 'next':{let r=reqs.find(x=>x.id===id);r.status=[1,3,3,1][r.status];persist('crm');break}
+case 'next':{let r=reqs.find(x=>x.id===id);r.status=1;delete r.closed;delete r.job;persist('crm');break}
+case 'won':case 'lost':{let r=reqs.find(x=>x.id===id);r.status=3;r.closed=date();r.job=key==='won';persist('crm');break}
+case 'retry':sync('retry',{id},initial.crmRev);break
 case 'person':person(id);break
 
 
@@ -236,9 +250,10 @@ case 'quick':{let j=id<0?replies.length:id;replies[j]=[x.title,x.body,x.style];q
 case 'edit':editorValues(x);Object.assign(pages[id],x,{photo:+x.photo,card:+(x.card??-1)});break
 case 'photo':{let file=f.querySelector("#upload").files[0];gallery[id<0?gallery.length:id]={src:file?$('#picture img').src:gallery[id].src,alt:x.alt};break}
 case 'module':Object.assign(mods[tab],{...x,recipient:x.recipient.trim()},{enabled:!!x.enabled,phone:!!x.phone,town:!!x.town,service:!!x.service});break
-case 'policy':privacy=x.body;versions.push(privacy);privacySettings.mail=x.mail;privacySettings.approval=!!x.approval;break
-case 'cookies':if(privacySettings.analytics&&!x.analytics&&!confirm('Disattivare le statistiche ed eliminare i conteggi?'))return;privacySettings.analytics=!!x.analytics;privacySettings.marketing=!!x.marketing;break
-case 'retention':Object.assign(privacySettings,x);break
+case 'policy':privacy=x.body;privacySettings.mail=x.mail;privacySettings.approval=!!x.approval;newVersion();break
+case 'cookies':if(privacySettings.analytics&&!x.analytics&&!confirm('Disattivare le statistiche ed eliminare i conteggi?'))return;privacySettings.analytics=!!x.analytics;newVersion();break
+case 'retention':Object.assign(privacySettings,x,{months:+x.months});newVersion();break
+case 'notice':notice.on=!!x.on;notice.text=x.text.trim();break
 
 case 'settings':Object.assign(settings,x,{live:!!x.live});break
 }

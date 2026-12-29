@@ -12,11 +12,11 @@ function check($b,$msg='Valori non validi'){if(!$b)throw new DomainException($ms
 function post($key){return is_string($_POST[$key]??null)?trim($_POST[$key]):'';}
 function emailOk($s){return is_string($s)&&strlen($s)<=254&&filter_var($s,FILTER_VALIDATE_EMAIL);}
 function passwordHash($s){check(is_string($s)&&strlen($s)>=14&&strlen($s)<=72,'Scegli una password da 14 a 72 byte.');return password_hash($s,PASSWORD_DEFAULT);}
-function sessionOpen($name='FMarea'){
+function sessionOpen($name='FMarea',$strict=true){
  session_name($name);ini_set('session.use_strict_mode','1');ini_set('session.gc_maxlifetime','3600');
  session_set_cookie_params(['httponly'=>true,'secure'=>PHP_SAPI!=='cli-server','samesite'=>'Lax','path'=>'/']);
  session_start();$_SESSION['csrf']??=bin2hex(random_bytes(32));
- if($_SERVER['REQUEST_METHOD']==='POST'&&!hash_equals($_SESSION['csrf'],post('csrf')))fail('Sessione scaduta. Ricarica la pagina.',403);
+ if($strict&&$_SERVER['REQUEST_METHOD']==='POST'&&!hash_equals($_SESSION['csrf'],post('csrf')))fail('Sessione scaduta. Ricarica la pagina.',403);
 }
 function csrf(){return '<input type="hidden" name="csrf" value="'.h($_SESSION['csrf']).'">';}
 function connectDb($d){
@@ -35,20 +35,37 @@ function readState($k,$lock=false){
 function writeState($k,$v,$rev){
  check(sql('UPDATE @#state SET rev=rev+1,payload=? WHERE kind=? AND rev=?',[js($v),$k,$rev])->rowCount()===1,'Dati cambiati nel frattempo. Ricarica prima di modificare.');
 }
-function limitRate($key,$max){
+// Righe facoltative di stato, senza controllo di versione.
+function readOr($k,$default){$v=sql('SELECT payload FROM @#state WHERE kind=?',[$k])->fetchColumn();return $v===false?$default:json_decode($v,true,512,JSON_THROW_ON_ERROR);}
+function putState($k,$v){sql('INSERT INTO @#state VALUES (?,1,?) ON DUPLICATE KEY UPDATE rev=rev+1,payload=VALUES(payload)',[$k,js($v)]);}
+// Esegue il lavoro dopo aver risposto al browser. Con $detached salta se il server non può staccare la risposta.
+function later($work,$detached=false){
+ register_shutdown_function(function()use($work,$detached){
+  if(session_status()===PHP_SESSION_ACTIVE)session_write_close();
+  ignore_user_abort(true);set_time_limit(120);
+  if(function_exists('fastcgi_finish_request'))fastcgi_finish_request();
+  elseif(function_exists('litespeed_finish_request'))litespeed_finish_request();
+  elseif($detached)return;
+  global $db;
+  try{$work();}catch(Throwable $e){if($db->inTransaction())$db->rollBack();error_log('Marmorini: '.$e->getMessage());}
+ });
+}
+const STATS_TEXT='Per capire quali pagine sono utili, sulla base del legittimo interesse a migliorare il sito, contiamo per 90 giorni pagine, passaggi diretti, canali, fasce orarie e famiglie di browser, sistemi e dispositivi. Se già disponibili, contiamo per fasce la larghezza della finestra e la provenienza Italia o estero. I conteggi non contengono IP, URL di provenienza, cookie o identificativi dei visitatori. Puoi opporti contattandoci o attivando nel browser Do Not Track o Global Privacy Control.';
+function limitOver($key,$max){
  global $cfg;
  $win=intdiv(time(),900);
  $id=hash_hmac('sha256',$win.$key.$_SERVER['REMOTE_ADDR'],$cfg['secret']);
  sql('DELETE FROM @#limits WHERE slot < ?',[$win]);
  sql('INSERT INTO @#limits (token,slot,n) VALUES (?,?,1) ON DUPLICATE KEY UPDATE n=n+1',[$id,$win]);
- if(sql('SELECT n FROM @#limits WHERE token=?',[$id])->fetchColumn()>$max)fail('Troppi tentativi. Riprova tra 15 minuti.',429);
+ return sql('SELECT n FROM @#limits WHERE token=?',[$id])->fetchColumn()>$max;
 }
+function limitRate($key,$max){if(limitOver($key,$max))fail('Troppi tentativi. Riprova tra 15 minuti.',429);}
 function errorMsg($e){return $e instanceof DomainException?$e->getMessage():'Operazione non riuscita. Controlla configurazione, permessi e connessione al database.';}
 set_exception_handler(function($e){fail(errorMsg($e),500);});
 header('X-Content-Type-Options: nosniff');header('X-Frame-Options: DENY');header('Referrer-Policy: strict-origin-when-cross-origin');
 header("Content-Security-Policy: default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'");
 header('Cache-Control: no-store');
-if(empty($_SERVER['HTTPS'])||$_SERVER['HTTPS']==='off'){
+if(PHP_SAPI!=='cli'&&(empty($_SERVER['HTTPS'])||$_SERVER['HTTPS']==='off')){
  if(PHP_SAPI!=='cli-server'||!in_array($_SERVER['REMOTE_ADDR'],['127.0.0.1','::1']))fail('Usa HTTPS per accedere.',403);
 }
 function shellPage($title,$content,$msg=''){
