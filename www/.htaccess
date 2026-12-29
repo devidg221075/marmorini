@@ -1,3 +1,10 @@
 DirectoryIndex index.php
 Options -Indexes
-ErrorDocument 404 /404.html
+
+# Le regole proprie evitano che quelle di WordPress, nella cartella superiore, intercettino le pagine.
+RewriteEngine On
+RewriteRule ^marmorini-private(/|$) - [F,L]
+RewriteRule ^(LEGGIMI|VERIFICHE)\.txt$ - [F,L]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ 404.php [L]

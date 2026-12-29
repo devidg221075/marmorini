@@ -1,6 +1,6 @@
 # Segreti e dati del server: mai nel repository
-marmorini-private/CODICE.txt
-marmorini-private/storage/*
-!marmorini-private/storage/.htaccess
+www/marmorini-private/CODICE.php
+www/marmorini-private/storage/*
+!www/marmorini-private/storage/.htaccess
 *.sql
 .DS_Store

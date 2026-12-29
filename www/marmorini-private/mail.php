@@ -13,7 +13,7 @@ function newMailer($s,$smtp){
 }
 // $html è già sicuro, $body è testo semplice.
 function fillMailer($mail,$s,$title,$body,$html,$simple){
- $mail->addEmbeddedImage(rtrim($_SERVER['DOCUMENT_ROOT'],'/').'/assets/'.($simple?'nero':'bianco').'.png','logo','logo.png');
+ $mail->addEmbeddedImage(SITE.'/assets/'.($simple?'nero':'bianco').'.png','logo','logo.png');
  $foot=$s['name'].' · '.$s['tel'].' · '.$s['email'].' · '.$s['addr'];
  $mail->isHTML(true);$mail->AltBody="$title\n\n$body\n\n$foot";
  $mail->Body='<div style="background:#eff4fb;padding:18px;font:16px/1.6 Arial;color:#112950"><div style="max-width:560px;margin:auto;background:white;border-radius:20px;overflow:hidden"><div style="padding:24px;background:'.($simple?'#f0f5ff':'#103eda').'"><img src="cid:logo" width="165" alt="'.h($s['name']).'"></div><div style="padding:28px">'.$html.'</div><div style="border-top:1px solid #e4ecfc;padding:22px;font-size:13px">'.h($foot).'</div></div></div>';

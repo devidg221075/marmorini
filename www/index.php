@@ -1,1 +1,1 @@
-<?php $id=0; $base=''; require dirname(__DIR__,1).'/marmorini-private/site.php';
+<?php $id=0; $base=''; require __DIR__.'/marmorini-private/site.php';

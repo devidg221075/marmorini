@@ -7,7 +7,7 @@ if(PHP_VERSION_ID<80300)$issues[]='PHP 8.3 o successivo';
 foreach(['pdo_mysql','mbstring','gd','openssl','fileinfo','session'] as $x)if(!extension_loaded($x))$issues[]=$x;
 if(!function_exists('imagewebp'))$issues[]='WebP per GD';
 if(!is_writable(__DIR__.'/storage'))$issues[]='Accesso in scrittura a storage';
-if(!is_readable(__DIR__.'/CODICE.txt'))$issues[]='File CODICE.txt privato';
+if(!is_readable(__DIR__.'/CODICE.php'))$issues[]='File CODICE.php privato';
 if($issues)shellPage('Requisiti mancanti',h(implode(' · ',$issues)));
 function available($d){
  $db=connectDb($d);
@@ -21,7 +21,7 @@ if($_SERVER['REQUEST_METHOD']==='POST')try{
  check((int)post('step')===$s,'Ricarica la pagina per riprendere.');
  if(post('back')){$_SESSION['step']=2;unset($_SESSION['db'],$_SESSION['account']);redirect();}
  if($s===1){
-  $secret=trim(file_get_contents(__DIR__.'/CODICE.txt'));
+  $secret=require __DIR__.'/CODICE.php';
   check(strlen($secret)>=32&&hash_equals($secret,post('code')),'Codice di installazione errato.');
   session_regenerate_id(true);
  }elseif($s===2){
@@ -38,7 +38,7 @@ if($_SERVER['REQUEST_METHOD']==='POST')try{
   [$name,$email,$hash,$test]=$_SESSION['account'];
   $cms=json_decode(file_get_contents(__DIR__.'/seed.json'),true,512,JSON_THROW_ON_ERROR);
   $cms['settings']['admin']=$name;$cms['routing']=['test'=>true,'address'=>$test];
-  $tmp=tempnam(__DIR__.'/storage','setup');
+  $tmp=__DIR__.'/storage/setup-'.bin2hex(random_bytes(8)).'.php';
   $config='<?php return '.var_export($d,true).';';
   check(file_put_contents($tmp,$config)===strlen($config),'Impossibile salvare la configurazione.');
   sql('CREATE TABLE @#state (kind varchar(20) PRIMARY KEY, rev bigint NOT NULL, payload LONGTEXT NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
@@ -53,7 +53,7 @@ if($_SERVER['REQUEST_METHOD']==='POST')try{
 }catch(Throwable $e){$msg=errorMsg($e);}
 $a=$_SESSION['db']??[];$u=$_SESSION['account']??[];
 $body=match($s){
- 1=>'<p>PHP '.h(PHP_VERSION).' · Requisiti verificati. Trovi il codice nel file CODICE.txt della cartella privata.</p>'.field('code','Codice di installazione','password'),
+ 1=>'<p>PHP '.h(PHP_VERSION).' · Requisiti verificati. Trovi il codice nel file CODICE.php dentro marmorini-private, tra gli apici.</p>'.field('code','Codice di installazione','password'),
  2=>'<p>Usa un database esistente e un prefisso libero. Non verranno eliminate tabelle.</p>'.field('host','Host','text',post('host')?:'localhost').field('port','Porta','number',post('port')?:3306).field('base','Nome database','text',post('base')).field('user','Utente SQL','text',post('user')).field('pass','Password SQL','password').field('prefix','Prefisso tabelle','text',post('prefix')?:'fm_'),
  3=>field('name','Nome amministratore').field('email','Email di accesso','email').field('password','Password · minimo 14 caratteri','password').field('repeat','Ripeti la password','password').field('test','Unica casella per le prove future','email'),
  4=>'<p>Database verificato · '.h($a['base']).'<br>Nuove tabelle · '.h($a['prefix']).'state, '.h($a['prefix']).'limits, '.h($a['prefix']).'stats</p><p>Accesso · '.h($u[1]).'<br>Casella test · '.h($u[3]).'</p><p>Email bloccate e indicizzazione sospesa: potrai attivarle dal pannello. Statistiche aggregate senza cookie già attive.</p>'

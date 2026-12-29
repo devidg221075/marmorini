@@ -3,6 +3,10 @@ ini_set('display_errors','0');
 date_default_timezone_set('Europe/Rome');
 umask(0077);
 const CONFIG=__DIR__.'/storage/config.php';
+// Cartella pubblica del sito, in radice o in una sottocartella.
+define('SITE',dirname(__DIR__));
+// Alcuni firewall chiudono HTTPS davanti ad Apache e lo dichiarano con un'intestazione.
+function isHttps(){return (!empty($_SERVER['HTTPS'])&&$_SERVER['HTTPS']!=='off')||($_SERVER['HTTP_X_FORWARDED_PROTO']??'')==='https';}
 function h($x){return htmlspecialchars((string)$x, ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');}
 function js($x){return json_encode($x,JSON_HEX_TAG|JSON_HEX_AMP|JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE);}
 function answer($x){header('Content-Type: application/json');echo js($x);exit;}
@@ -55,7 +59,7 @@ function upgradeCms(){
  $db->commit();
 }
 // Aggiunge la data del file, così browser e server non riusano CSS e script vecchi.
-function asset($path){return $path.'?v='.(@filemtime(rtrim($_SERVER['DOCUMENT_ROOT'],'/').'/'.ltrim($path,'./'))?:1);}
+function asset($path){return $path.'?v='.(@filemtime(SITE.'/'.ltrim($path,'./'))?:1);}
 function putState($k,$v){sql('INSERT INTO @#state VALUES (?,1,?) ON DUPLICATE KEY UPDATE rev=rev+1,payload=VALUES(payload)',[$k,js($v)]);}
 // Esegue il lavoro dopo aver risposto al browser. Con $detached salta se il server non può staccare la risposta.
 function later($work,$detached=false){
@@ -84,7 +88,7 @@ set_exception_handler(function($e){fail(errorMsg($e),500);});
 header('X-Content-Type-Options: nosniff');header('X-Frame-Options: DENY');header('Referrer-Policy: strict-origin-when-cross-origin');
 header("Content-Security-Policy: default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'");
 header('Cache-Control: no-store');
-if(PHP_SAPI!=='cli'&&(empty($_SERVER['HTTPS'])||$_SERVER['HTTPS']==='off')){
+if(PHP_SAPI!=='cli'&&!isHttps()){
  if(PHP_SAPI!=='cli-server'||!in_array($_SERVER['REMOTE_ADDR'],['127.0.0.1','::1']))fail('Usa HTTPS per accedere.',403);
 }
 function shellPage($title,$content,$msg=''){
@@ -94,7 +98,7 @@ function shellPage($title,$content,$msg=''){
 function field($name,$label,$type='text',$value='',$more='required'){return '<label>'.h($label).'<input type="'.$type.'" name="'.$name.'" value="'.h($value).'" '.$more.'></label>';}
 function gateForm($label,$content){return '<form method="post" class="stack">'.csrf().$content.'<button class="btn">'.$label.' →</button></form>';}
 
-function imagePath($name){return str_starts_with($name,'up-')?__DIR__.'/storage/'.$name:rtrim($_SERVER['DOCUMENT_ROOT'],'/').'/assets/'.$name;}
+function imagePath($name){return str_starts_with($name,'up-')?__DIR__.'/storage/'.$name:SITE.'/assets/'.$name;}
 function imageUrl($name){return str_starts_with($name,'up-')?'foto.php?f='.$name:'assets/'.$name;}
 function newImage($uri){
  check(preg_match('~^data:image/(png|jpeg|webp);base64,~',$uri),'Formato non supportato.');

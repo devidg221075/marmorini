@@ -115,8 +115,7 @@ if($op)try{
  }
  throw new DomainException('Operazione non valida.');
 }catch(Throwable $e){if($db->inTransaction())$db->rollBack();answer(['error'=>errorMsg($e)]);}
-$place=['url'=>($_SERVER['HTTPS']??'')&&$_SERVER['HTTPS']!=='off'?'https://':'http://','root'=>$_SERVER['DOCUMENT_ROOT']];
-$place['url'].=$_SERVER['HTTP_HOST'].rtrim(dirname($_SERVER['SCRIPT_NAME']),'/').'/';
+$place=['url'=>(isHttps()?'https://':'http://').$_SERVER['HTTP_HOST'].rtrim(dirname($_SERVER['SCRIPT_NAME']),'/').'/'];
 if(readOr('place',null)!==$place)putState('place',$place);
 purgeExpired();
 later(fn()=>processQueue(null,3),true);

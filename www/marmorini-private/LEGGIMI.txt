@@ -3,34 +3,27 @@ Pacchetto PHP 8.3 per cPanel · 29 dicembre 2026
 
 PRIMA INSTALLAZIONE
 
-1. Crea un ambiente di prova separato con certificato HTTPS e accesso
-   protetto, ad esempio tramite Privacy directory in cPanel. Il noindex
-   non impedisce le visite. Esegui un backup di file e database prima
-   di ogni modifica sul server. Non estrarre sul WordPress esistente.
+1. Fai un backup di file e database. Il WordPress esistente non viene
+   toccato: tutto sta dentro la sottocartella, per esempio nuovo.
 
-2. Carica lo ZIP in una cartella dedicata fuori da public_html e da
-   ogni radice pubblica. Esempio di struttura dopo l'estrazione
+2. Carica lo ZIP nella sottocartella (public_html/nuovo) ed estrailo lì,
+   sovrascrivendo. Non ci sono file da spostare. Il risultato è
 
-   /home/UTENTE/marmorini/LEGGIMI.txt
-   /home/UTENTE/marmorini/marmorini-private/
-   /home/UTENTE/marmorini/www/
+   public_html/nuovo/index.php
+   public_html/nuovo/.htaccess
+   public_html/nuovo/marmorini-private/
 
-   Imposta SOLO la cartella www come document root del sottodominio.
-   Verifica che il dominio non esponga la directory superiore.
-   Se cPanel impone public_html, crea un account cPanel separato per
-   il collaudo oppure usa una radice vuota dedicata. In quel caso copia
-   il CONTENUTO di www, inclusi i file nascosti, nella radice vuota e
-   tieni marmorini-private come sua sorella, fuori da ogni radice web.
-   Non creare collegamenti pubblici alla cartella privata.
-   Non caricare mai lo ZIP nella cartella web e rimuovilo dal server
-   dopo l'estrazione.
+   Elimina lo ZIP dal server dopo l'estrazione.
+   marmorini-private è chiusa dal file .htaccess: aprendola dal browser
+   deve uscire un errore 403. Se così non fosse, avvisa il provider.
+   Per il passaggio definitivo in radice vale la stessa struttura.
 
 3. PHP 8.3, sessioni, PDO MySQL, mbstring, OpenSSL, fileinfo, GD con
    WebP. Consigliati memory_limit 256M, post_max_size 16M o superiore.
    Apache o LiteSpeed con .htaccess, DirectoryIndex e Options -Indexes.
    Se il provider blocca Options, disattiva gli indici dal pannello e
    rimuovi solo quella direttiva. Forza HTTPS in cPanel. Su altri server
-   imposta index.php, errore 404 su /404.html e niente elenchi di directory.
+   imposta index.php, errore 404 su 404.php e niente elenchi di directory.
    La cartella storage deve essere scrivibile dal solo utente PHP.
    Con PHP-FPM dello stesso utente, permessi consigliati 700 sulla
    cartella privata, 600 sui file riservati. Evita 777.
@@ -42,11 +35,10 @@ PRIMA INSTALLAZIONE
    max_allowed_packet almeno 16M. Il wizard non crea il database.
    Usa i nomi completi di database e utente, incluso il prefisso cPanel.
 
-5. Apri /installazione/ sul sottodominio via HTTPS.
-   • Il codice di attivazione non è nel repository. Crea tu il file
-     marmorini-private/CODICE.txt con almeno 32 caratteri casuali, ad
-     esempio con: openssl rand -hex 20 > marmorini-private/CODICE.txt
-     Poi incollalo nel wizard.
+5. Apri /nuovo/installazione/ via HTTPS.
+   • Incolla il codice contenuto in marmorini-private/CODICE.php, tra gli
+     apici. Il file è nello ZIP ma non nel repository. Per crearlo a mano
+     scrivi <?php return 'almeno 32 caratteri casuali';
    • Compila host (normalmente localhost), porta (3306), nome database,
      utente, password e prefisso libero, ad esempio fm_.
    • Indica nome amministratore, email di accesso, password unica di
@@ -65,14 +57,14 @@ PRIMA INSTALLAZIONE
    Il file marmorini-private/storage/config.php blocca la reinstallazione.
    Non cancellarlo. Custodisci anche la chiave contenuta nel file per
    poter leggere la password SMTP cifrata nel database.
-   Dopo il primo accesso rimuovi dal server CODICE.txt e, se vuoi,
-   www/installazione/. Puoi revocare CREATE a installazione completata.
+   Dopo il primo accesso rimuovi dal server CODICE.php e, se vuoi,
+   la cartella installazione. Puoi revocare CREATE a installazione completata.
    Conserva in luogo sicuro la password amministratore. Il recupero via
    email funziona solo con la posta SMTP attiva e dopo il primo accesso
    al pannello. Non è prevista la gestione di più account.
 
 7. In cPanel → Cron jobs aggiungi un'operazione ogni 10 minuti (*/10):
-   php /home/UTENTE/marmorini/marmorini-private/cron.php
+   php /home/UTENTE/public_html/nuovo/marmorini-private/cron.php
    Usa il percorso di PHP 8.3 indicato dal provider, spesso
    /opt/cpanel/ea-php83/root/usr/bin/php. Il cron reinvia le email non
    partite e cancella le pratiche scadute. Senza cron la cancellazione
@@ -156,10 +148,10 @@ PRIVACY, STATISTICHE E RILASCIO
   solo sul dominio finale da Impostazioni → Azienda. Verifica redirect,
   HTTPS, sitemap e vecchi URL. Conserva una copia ripristinabile del sito
   precedente. Non sovrapporre alla cieca regole e file di WordPress.
-• Backup coordinato di database, www e marmorini-private, compreso storage.
+• Backup coordinato di database e cartella del sito, compreso storage.
   Proteggi i backup con la stessa attenzione riservata ai dati del sito.
 • Per aggiornare un sito già installato fai prima un backup, poi carica
-  i file di www e marmorini-private sopra quelli esistenti, tranne
-  marmorini-private/storage, che va lasciata intatta. Il database si
+  i file sopra quelli esistenti senza cancellare la cartella
+  marmorini-private/storage, che contiene configurazione e foto. Il database si
   aggiorna da solo alla prima visita. Poi rileggi e approva l'informativa.
 
