@@ -31,10 +31,10 @@
 <meta name="twitter:image" content="https://www.fratellimarmorini.it/social/sanitari.jpg">
 <meta name="twitter:image:alt" content="Fratelli Marmorini · Idraulica e sanitari ad Arezzo e provincia">
 <script type="application/ld+json"><?=schemaPage()?></script>
-<link rel="stylesheet" href="../../stile.css"></head>
+<link rel="stylesheet" href="<?=asset('../../stile.css')?>"></head>
 <body id="home" class="page-sanitari"><a class="skip" href="#contenuto">Vai al contenuto</a>
 <header><div class="wrap bar"><a class="logo" href="../../"><img src="../../assets/nero.png" alt="F.lli Marmorini" width="344" height="120"></a>
-<nav id="menu" aria-label="Menu principale"><a href="../../">Home</a><a href="../../azienda-fratelli-marmorini/">Azienda</a><div class="nav-group"><a href="../../servizi/" class="current">Servizi</a><button type="button" class="expand" aria-controls="voci" aria-expanded="false" aria-label="Elenco servizi"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" d="m3 6 5 5 5-5"/></svg></button><div id="voci" hidden><a href="../../servizi/elettrici-civili-ed-industriali/">Impianti elettrici</a><a href="../../servizi/riscaldamento/">Riscaldamento</a><a href="../../servizi/impianti-di-condizionamento/">Climatizzazione</a><a href="../../servizi/sanitari/" aria-current="page">Idraulica e sanitari</a><a href="../../servizi/impianti-metano/">Impianti a metano</a><a href="../../servizi/impianti-fotovoltaici/">Fotovoltaico</a><a href="../../servizi/impianti-solare-termico/">Solare termico</a><a href="../../servizi/impianti-di-irrigazione/">Irrigazione</a><a href="../../servizi/riparazioni/">Riparazioni</a></div></div><a href="../../contatti/">Contatti</a></nav>
+<?=siteMenu()?>
 <a class="pill top" href="../../contatti/richiedi-un-preventivo/?impianto=sanitari">Preventivo</a><button id="toggle" aria-expanded="false" aria-label="Apri menu" aria-controls="menu"><svg aria-hidden="true" viewBox="0 0 48 48" stroke="currentColor" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15h38M5 31h38"/></svg><svg aria-hidden="true" viewBox="0 0 48 48" stroke="currentColor" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 10l28 28M10 38l28-28"/></svg></button>
 </div></header>
 <main id="contenuto"><section class="inner-hero"><div class="wrap opening">
@@ -51,4 +51,4 @@
 <footer><div class="wrap"><div class="legal"><a class="logo" href="../../"><img src="../../assets/bianco.png" alt="F.lli Marmorini" width="344" height="120"></a><p>F.lli Marmorini di Federico &amp; Stefano s.n.c.<br>Partita IVA 00316300516</p>
 <a href="../../contatti/">Contatti</a><a href="../../contatti/privacy-policy/">Privacy</a><a href="../../contatti/privacy-policy/#cookie">Cookie</a><a href="#home">Torna in alto</a></div>
 <div class="credits">© <?=h($s['name'])?> <a href="https://www.colorservice.it" target="_blank" rel="noopener">Realizzato da COLORSERVICE.IT</a></div></div></footer>
-<?=cookieNotice()?><script src="../../homepage.js"></script></body></html>
+<?=cookieNotice()?><script src="<?=asset('../../homepage.js')?>"></script></body></html>

@@ -158,5 +158,8 @@ PRIVACY, STATISTICHE E RILASCIO
   precedente. Non sovrapporre alla cieca regole e file di WordPress.
 • Backup coordinato di database, www e marmorini-private, compreso storage.
   Proteggi i backup con la stessa attenzione riservata ai dati del sito.
-  Non sovrascrivere una versione già installata con questo ZIP.
+• Per aggiornare un sito già installato fai prima un backup, poi carica
+  i file di www e marmorini-private sopra quelli esistenti, tranne
+  marmorini-private/storage, che va lasciata intatta. Il database si
+  aggiorna da solo alla prima visita. Poi rileggi e approva l'informativa.
 

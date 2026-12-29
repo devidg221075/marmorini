@@ -2,7 +2,7 @@
 require __DIR__.'/base.php';
 header('X-Robots-Tag: noindex, nofollow');
 if(!is_file(CONFIG))redirect('../installazione/');
-sessionOpen();dbStart();[$ar,$account]=readState('account');
+sessionOpen();dbStart();upgradeCms();[$ar,$account]=readState('account');
 $op=post('op');$err='';
 if($op==='logout'){$_SESSION=[];session_destroy();answer(["ok"=>true]);}
 if($op==='login'){

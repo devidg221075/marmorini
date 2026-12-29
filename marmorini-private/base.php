@@ -37,6 +37,25 @@ function writeState($k,$v,$rev){
 }
 // Righe facoltative di stato, senza controllo di versione.
 function readOr($k,$default){$v=sql('SELECT payload FROM @#state WHERE kind=?',[$k])->fetchColumn();return $v===false?$default:json_decode($v,true,512,JSON_THROW_ON_ERROR);}
+// Porta alla versione attuale un sito installato con il primo pacchetto, senza toccare testi personalizzati o pratiche.
+function upgradeCms(){
+ global $db;
+ if(isset(readState('cms')[1]['notice']))return;
+ $db->beginTransaction();[$rev,$c]=readState('cms',true);
+ if(!isset($c['notice'])){
+  $c['notice']=json_decode(file_get_contents(__DIR__.'/seed.json'),true,512,JSON_THROW_ON_ERROR)['notice'];
+  $c['privacySettings']['months']??=12;$c['privacySettings']['analytics']=true;$c['privacySettings']['approval']=false;
+  $c['privacy']=strtr($c['privacy'],[
+   'Alla chiusura eliminiamo i dati che non occorrono per gli altri scopi descritti qui.'=>'Dalla chiusura conserviamo la pratica per altri {conservazione}, in base al nostro legittimo interesse a riprendere il lavoro se ci ricontatti. Poi il sistema la elimina automaticamente. Con lo stesso termine eliminiamo le email collegate. Puoi chiederci di farlo prima.',
+   'Non salviamo il contenuto dei campi nel cookie.'=>'Non salviamo il contenuto dei campi nel cookie.'."\n\n".'Quando chiudi l’avviso sui cookie, il browser ricorda la scelta nella propria memoria locale (voce fm-avviso), così non te lo mostriamo a ogni pagina. La voce contiene solo il numero di versione dell’informativa, resta sul tuo dispositivo e puoi cancellarla dalle impostazioni del browser. Per questi strumenti tecnici il consenso non è richiesto.'
+  ]);
+  $c['versions'][]=strtr($c['privacy'],['{email_privacy}'=>$c['privacySettings']['mail'],'{conservazione}'=>$c['privacySettings']['months'].' mesi'])."\n\nStatistiche aggregate\n\n".STATS_TEXT;
+  writeState('cms',$c,$rev);
+ }
+ $db->commit();
+}
+// Aggiunge la data del file, così browser e server non riusano CSS e script vecchi.
+function asset($path){return $path.'?v='.(@filemtime(rtrim($_SERVER['DOCUMENT_ROOT'],'/').'/'.ltrim($path,'./'))?:1);}
 function putState($k,$v){sql('INSERT INTO @#state VALUES (?,1,?) ON DUPLICATE KEY UPDATE rev=rev+1,payload=VALUES(payload)',[$k,js($v)]);}
 // Esegue il lavoro dopo aver risposto al browser. Con $detached salta se il server non può staccare la risposta.
 function later($work,$detached=false){
@@ -70,7 +89,7 @@ if(PHP_SAPI!=='cli'&&(empty($_SERVER['HTTPS'])||$_SERVER['HTTPS']==='off')){
 }
 function shellPage($title,$content,$msg=''){
  header('X-Robots-Tag: noindex, nofollow');
- echo '<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="../favicon.svg"><title>'.h($title).' · Marmorini</title><link rel="stylesheet" href="../pannello/ui.css"><style>body{display:grid;place-items:center;min-height:100vh;padding:24px;background:linear-gradient(125deg,#06255d,#104ef4 60%,#76cbf2)}.gate{width:min(100%,520px);padding:clamp(22px,5vw,44px);border-radius:24px;background:white;box-shadow:0 24px 100px #06255d40}.gate img{width:160px;margin-bottom:25px}.gate h1{font-size:32px;margin:6px 0 22px}.gate small{color:#104ef4}.gate p{line-height:1.55}.gate .btn{justify-content:center}.gate label{min-width:0}</style><body style="background:linear-gradient(130deg,#072153,#104ef4 65%,#66d3f0)"><section class="gate"><img src="../assets/nero.png" alt="Marmorini"><h1>'.h($title).'</h1>'.($msg?'<p role="alert" style="color:#ac3030">'.h($msg).'</p>':'').$content.'</section></body></html>';exit;
+ echo '<!doctype html><html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="../favicon.svg"><title>'.h($title).' · Marmorini</title><link rel="stylesheet" href="'.asset('../pannello/ui.css').'"><style>body{display:grid;place-items:center;min-height:100vh;padding:24px;background:linear-gradient(125deg,#06255d,#104ef4 60%,#76cbf2)}.gate{width:min(100%,520px);padding:clamp(22px,5vw,44px);border-radius:24px;background:white;box-shadow:0 24px 100px #06255d40}.gate img{width:160px;margin-bottom:25px}.gate h1{font-size:32px;margin:6px 0 22px}.gate small{color:#104ef4}.gate p{line-height:1.55}.gate .btn{justify-content:center}.gate label{min-width:0}</style><body style="background:linear-gradient(130deg,#072153,#104ef4 65%,#66d3f0)"><section class="gate"><img src="../assets/nero.png" alt="Marmorini"><h1>'.h($title).'</h1>'.($msg?'<p role="alert" style="color:#ac3030">'.h($msg).'</p>':'').$content.'</section></body></html>';exit;
 }
 function field($name,$label,$type='text',$value='',$more='required'){return '<label>'.h($label).'<input type="'.$type.'" name="'.$name.'" value="'.h($value).'" '.$more.'></label>';}
 function gateForm($label,$content){return '<form method="post" class="stack">'.csrf().$content.'<button class="btn">'.$label.' →</button></form>';}
