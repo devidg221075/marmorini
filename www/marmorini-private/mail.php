@@ -3,12 +3,14 @@ use PHPMailer\PHPMailer\PHPMailer;
 require_once __DIR__.'/vendor/Exception.php';
 require_once __DIR__.'/vendor/PHPMailer.php';
 require_once __DIR__.'/vendor/SMTP.php';
+// Il mittente è la casella con cui si accede alla posta. Se l'utente non è un'email, vale quella pubblica.
+function sender($s,$smtp){return emailOk($smtp['user'])?$smtp['user']:$s['email'];}
 function newMailer($s,$smtp){
  $mail=new PHPMailer(true);$mail->isSMTP();$mail->Host=$smtp['host'];$mail->Port=$smtp['port'];
  $mail->SMTPAuth=true;$mail->Timeout=8;$mail->Timelimit=12;
  $mail->Username=$smtp['user'];$mail->Password=openSMTP($smtp['pass']);$mail->CharSet='UTF-8';
  $mail->SMTPSecure=$mail->Port===465?PHPMailer::ENCRYPTION_SMTPS:PHPMailer::ENCRYPTION_STARTTLS;
- $mail->setFrom($s['email'],$s['name']);
+ $mail->setFrom(sender($s,$smtp),$s['name']);
  return $mail;
 }
 // $html è già sicuro, $body è testo semplice.
@@ -26,6 +28,7 @@ function sendLetter($c,$n,$person,$r,$reply=null){
  try{
  $mail=newMailer($s,$smtp);$mail->addAddress($to);
  if(!$test&&$n===1)$mail->addReplyTo($person['email']);
+ elseif(!$test&&strcasecmp(sender($s,$smtp),$s['email'])!==0)$mail->addReplyTo($s['email'],$s['name']);
  $svc=$r['svc']<9?$c['pages'][$r['svc']+5]['name']:'Da definire';
  $fill=fn($v)=>strtr($v,['{nome}'=>explode(' ',$person['name'])[0],'{email}'=>$person['email'],'{servizio}'=>$svc,'{messaggio}'=>$reply['message']??$r['body']]);
  $title=$fill($m['title']);$body=$fill($m['body']);
@@ -52,7 +55,7 @@ function mailCheck($c){
  $s=$c['settings'];$smtp=readState('smtp')[1];$to=$c['routing']['address'];$log=[];
  check($smtp['host']!==''&&$smtp['user']!==''&&$smtp['pass']!=='','Compila server, utente e password, poi salva.');
  check(emailOk($to),'Manca la casella di prova. Inseriscila in Email e notifiche, Destinatari.');
- $about=['server'=>$smtp['host'].' · porta '.$smtp['port'],'from'=>$s['email'],'to'=>$to];
+ $about=['server'=>$smtp['host'].' · porta '.$smtp['port'],'from'=>sender($s,$smtp),'to'=>$to];
  try{
   $mail=newMailer($s,$smtp);$mail->SMTPDebug=2;
   $mail->Debugoutput=function($line)use(&$log){if(!str_starts_with($line,'CLIENT'))$log[]=trim($line);};
@@ -70,7 +73,7 @@ function mailCheck($c){
    (bool)preg_match('/refused/i',$all)=>'Il server rifiuta il collegamento su questa porta. Prova l’altra.',
    (bool)preg_match('/timed out|timeout|unreachable/i',$all)=>'Il server non risponde. Prova l’altra porta. Se non basta, il provider blocca la posta in uscita dal sito.',
    (bool)preg_match('/\b53[0-9]\b|authenticate/i',$all)=>'Utente o password non accettati. Usa l’indirizzo completo e la password della casella, non quella di cPanel.',
-   str_contains($all,'MAIL FROM')=>'Il server non accetta questo mittente. In Azienda usa la stessa casella con cui accedi alla posta.',
+   str_contains($all,'MAIL FROM')=>'Il server non accetta questo mittente. Come utente SMTP scrivi l’indirizzo completo della casella che spedisce.',
    str_contains($all,'recipients failed')=>'Il server rifiuta la casella di prova. Controlla come è scritta.',
    default=>'Il server ha interrotto la spedizione.'
   };

@@ -8,6 +8,7 @@ let {reqs,people}=crm
 const host='../',example={name:'Giulia Rossi',email:'giulia@example.com',tel:'',town:'Arezzo'}
 const src=s=>s?.startsWith('data:')?s:s?.startsWith('up-')?'../foto.php?f='+s:'../assets/'+s
 let busy=false
+const sender=()=>smtp.user.includes('@')?smtp.user:settings.email
 async function mailTest(){
  const box=$('#mailtest')
  if(busy)return
@@ -78,8 +79,8 @@ function policy(){
 }
 function config(){
  return heading('Impostazioni','Configurazione e accesso.')+tabs(['Azienda','Posta SMTP','Accesso'],'tab',tab)+`<section class="pane stack" style="max-width:760px">${[
- ()=>form('settings',input('Nome visualizzato','name',settings.name,'text','required')+pair(input('Telefono','tel',settings.tel,'tel','required'),input('Email pubblica e mittente SMTP','email',settings.email,'email','required'))+input('Indirizzo','addr',settings.addr,'text','required')+input('Amministratore','admin',settings.admin,'text','required')+check('Permetti indicizzazione sul dominio definitivo','live',settings.live)+note('Verifica ragione sociale, recapiti e informativa anche nella sezione Privacy.')),
- ()=>form('smtp',note(routing.test?'Modalità test · '+esc(routing.address):'Produzione · destinatari reali','warn')+check('Abilita invii SMTP','enabled',smtp.enabled)+pair(input('Server SMTP','host',smtp.host),sel('Porta · 587 STARTTLS / 465 TLS','port',['587','465'],String(smtp.port)))+input('Utente SMTP','user',smtp.user)+input('Password · lascia vuoto per mantenere quella salvata','pass','','password')+note('Se cambi server o utente, reinserisci la password. Mittente · '+esc(settings.email)),'Salva configurazione')+`<hr><h2>Prova la spedizione</h2><p>Usa i dati salvati e scrive a ${esc(routing.address)||'una casella ancora da indicare'}. Se qualcosa non va, ti dice che cosa.</p><div>${btn('Invia email di prova','mailtest','mail','btn soft')}</div><div id="mailtest" role="status"></div>`,
+ ()=>form('settings',input('Nome visualizzato','name',settings.name,'text','required')+pair(input('Telefono','tel',settings.tel,'tel','required'),input('Email pubblica','email',settings.email,'email','required'))+input('Indirizzo','addr',settings.addr,'text','required')+input('Amministratore','admin',settings.admin,'text','required')+check('Permetti indicizzazione sul dominio definitivo','live',settings.live)+note('Verifica ragione sociale, recapiti e informativa anche nella sezione Privacy.')),
+ ()=>form('smtp',note(routing.test?'Modalità test · '+esc(routing.address):'Produzione · destinatari reali','warn')+check('Abilita invii SMTP','enabled',smtp.enabled)+pair(input('Server SMTP','host',smtp.host),sel('Porta · 587 STARTTLS / 465 TLS','port',['587','465'],String(smtp.port)))+input('Utente SMTP · indirizzo completo della casella che spedisce','user',smtp.user)+input('Password · lascia vuoto per mantenere quella salvata','pass','','password')+note('Se cambi server o utente, reinserisci la password. Le email partono da · '+esc(sender())+'. In prova puoi usare la tua casella, in produzione quella dell’azienda.'),'Salva configurazione')+`<hr><h2>Prova la spedizione</h2><p>Usa i dati salvati e scrive a ${esc(routing.address)||'una casella ancora da indicare'}. Se qualcosa non va, ti dice che cosa.</p><div>${btn('Invia email di prova','mailtest','mail','btn soft')}</div><div id="mailtest" role="status"></div>`,
  ()=>form('password',note('Account · '+esc(initial.login))+input('Password attuale','old','','password','required')+input('Nuova password','password','','password','required minlength="14"')+input('Ripeti password','repeat','','password','required'),'Aggiorna e accedi di nuovo')
  ][tab]()}</section>`
 }
@@ -372,7 +373,7 @@ case 'submitSample':sampleRequest();return true
 case 'replyview':{let f=D.querySelector('form');if(!f.reportValidity())return true;let r=reqs.find(x=>x.id===id),p=people[r.p];$('#replyview').innerHTML=envelope(replyTemplate(f),p.email,p,services[r.svc],f.elements.message.value);$('#replyview').scrollIntoView({block:'nearest'});return true}
 default:return false}}
 function saveExtra(k,x,f){
-if(k==='routing'){if(x.mode==='prod'&&routing.test&&!confirm('Passare ai destinatari reali per tutti gli invii quando SMTP è attivo?'))return true;routing.test=x.mode==='test';routing.address=x.address;mods.forEach((m,i)=>m.recipient=x['admin'+i]);persist();return true}
+if(k==='routing'){if(x.mode==='prod'&&routing.test&&!confirm('Da ora le email vanno ai destinatari reali. Partono da '+sender()+'. È la casella giusta?'))return true;routing.test=x.mode==='test';routing.address=x.address;mods.forEach((m,i)=>m.recipient=x['admin'+i]);persist();return true}
 if(k==='mail'){if(tmpl===2&&!x.body.includes('{messaggio}')){$('.warnText').textContent='Inserisci {messaggio} nel testo per includere la risposta.';return true}if(tmpl===1)mods[sub].recipient=x.recipient;Object.assign(templates[tmpl],{subject:x.subject,title:x.title,body:x.body,style:x.style,auto:!!x.auto});persist();return true}
 return false}
 document.addEventListener('change',e=>{let t=e.target;if(t.name==='origin'){sub=t.selectedIndex;t.form.elements.recipient.value=mods[sub].recipient;mailPreview()}})

@@ -100,8 +100,8 @@ POSTA · DA PROVARE SOLO DOPO L'INSTALLAZIONE
 • In Email e notifiche → Destinatari, lascia Test e verifica la casella.
   Anche conferme, avvisi interni e risposte manuali passano da lì.
   Controlla destinatari dei due moduli, modelli e automatismi.
-• Impostazioni → Azienda contiene l'indirizzo mittente. Verifica che sia
-  autorizzato dal provider. Impostazioni → Posta SMTP accetta host, utente,
+• Le email partono dalla casella scritta in Utente SMTP. In Test puoi usare
+  la tua, prima della Produzione inserisci quella dell'azienda. Impostazioni → Posta SMTP accetta host, utente,
   password e 587 STARTTLS o 465 TLS. Usa un certificato valido.
   Nessun servizio esterno è configurato nello ZIP. La libreria PHPMailer
   è inclusa, con licenza in marmorini-private/vendor/LICENSE.
