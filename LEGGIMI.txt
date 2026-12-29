@@ -1,0 +1,142 @@
+F.LLI MARMORINI   /   SITO E PANNELLO
+Pacchetto PHP 8.3 per cPanel · 29 dicembre 2026
+
+PRIMA INSTALLAZIONE
+
+1. Crea un ambiente di prova separato con certificato HTTPS e accesso
+   protetto, ad esempio tramite Privacy directory in cPanel. Il noindex
+   non impedisce le visite. Esegui un backup di file e database prima
+   di ogni modifica sul server. Non estrarre sul WordPress esistente.
+
+2. Carica lo ZIP in una cartella dedicata fuori da public_html e da
+   ogni radice pubblica. Esempio di struttura dopo l'estrazione
+
+   /home/UTENTE/marmorini/LEGGIMI.txt
+   /home/UTENTE/marmorini/marmorini-private/
+   /home/UTENTE/marmorini/www/
+
+   Imposta SOLO la cartella www come document root del sottodominio.
+   Verifica che il dominio non esponga la directory superiore.
+   Se cPanel impone public_html, crea un account cPanel separato per
+   il collaudo oppure usa una radice vuota dedicata. In quel caso copia
+   il CONTENUTO di www, inclusi i file nascosti, nella radice vuota e
+   tieni marmorini-private come sua sorella, fuori da ogni radice web.
+   Non creare collegamenti pubblici alla cartella privata.
+   Non caricare mai lo ZIP nella cartella web e rimuovilo dal server
+   dopo l'estrazione. Trattalo come riservato. Contiene il codice iniziale.
+
+3. PHP 8.3, sessioni, PDO MySQL, mbstring, OpenSSL, fileinfo, GD con
+   WebP. Consigliati memory_limit 256M, post_max_size 16M o superiore.
+   Apache o LiteSpeed con .htaccess, DirectoryIndex e Options -Indexes.
+   Se il provider blocca Options, disattiva gli indici dal pannello e
+   rimuovi solo quella direttiva. Forza HTTPS in cPanel. Su altri server
+   imposta index.php, errore 404 su /404.html e niente elenchi di directory.
+   La cartella storage deve essere scrivibile dal solo utente PHP.
+   Con PHP-FPM dello stesso utente, permessi consigliati 700 sulla
+   cartella privata, 600 sui file riservati. Evita 777.
+   Non abilitare cache HTML integrali sul pannello, wizard o moduli.
+
+4. Prepara un MySQL o MariaDB esistente, preferibilmente dedicato,
+   nello stesso ambiente privato del server. Assegna un utente dedicato
+   con CREATE, SELECT, INSERT, UPDATE, DELETE. Non usare root. Consigliato
+   max_allowed_packet almeno 16M. Il wizard non crea il database.
+   Usa i nomi completi di database e utente, incluso il prefisso cPanel.
+
+5. Apri /installazione/ sul sottodominio via HTTPS.
+   • Incolla il codice da marmorini-private/CODICE.txt.
+   • Compila host (normalmente localhost), porta (3306), nome database,
+     utente, password e prefisso libero, ad esempio fm_.
+   • Indica nome amministratore, email di accesso, password unica di
+     14–72 byte e la TUA casella per le prove future.
+   • Controlla il riepilogo e conferma. Accedi da /pannello/.
+   Database e strumenti di prova locali non sono inclusi né richiesti.
+   Il pannello parte senza richieste, contatti e statistiche di esempio.
+   Nessun invio al termine dell'installazione.
+
+6. Il wizard crea tre tabelle InnoDB con il prefisso scelto.
+   state contiene i documenti del piccolo CMS, la rubrica e le pratiche,
+   l'account e le impostazioni SMTP. limits contiene contatori temporanei
+   antiabuso e stats i totali giornalieri. Nessun DROP o modifica delle
+   tabelle esistenti. Se si interrompe durante CREATE, controlla eventuali
+   tabelle parziali e scegli un nuovo prefisso dopo la verifica.
+   Il file marmorini-private/storage/config.php blocca la reinstallazione.
+   Non cancellarlo. Custodisci anche la chiave contenuta nel file per
+   poter leggere la password SMTP cifrata nel database.
+   Dopo il primo accesso rimuovi dal server CODICE.txt e, se vuoi,
+   www/installazione/. Puoi revocare CREATE a installazione completata.
+   Conserva in luogo sicuro la password amministratore. Non è previsto
+   il recupero via email o la gestione di più account.
+
+COLLAUDO PRIMA DELLE EMAIL
+
+• Usa soltanto dati fittizi. Prova /contatti/ e
+  /contatti/richiedi-un-preventivo/. Aggiorna la bacheca, apri entrambe
+  le richieste, verifica la rubrica e lo storico. Cancellare una pratica
+  non elimina il contatto. Eliminare un contatto elimina anche lo storico.
+• Il pannello salva direttamente sul sito di quell'installazione. Non ci
+  sono bozze separate. Per modifiche simultanee aggiorna prima la pagina.
+  Un conflitto di versione respinge il salvataggio e richiede il ricaricamento.
+• Cambia un testo o una card e verifica il sito da una finestra privata.
+  Carica JPG, PNG o WebP fino a 5 MB e 12 megapixel. Le nuove immagini
+  sono convertite in WebP. Un'immagine condivisa cambia in tutti gli usi.
+  Immagini sostituite restano in storage fino a pulizia manuale.
+• Controlla tutti i dati aziendali. Il pannello modifica i campi esposti,
+  non i percorsi, il layout, i marchi, le pagine di errore o i file social
+  statici. Per cambiare sede o dominio aggiorna anche i dati strutturati,
+  le immagini social, la sitemap, i canonical e i riferimenti legali.
+• Verifica su telefono e computer le pagine, il menu e i moduli nel
+  contesto HTTPS e PHP-FPM effettivo. Disattiva la cache dei moduli.
+• Il sito è dimensionato per un piccolo archivio e un amministratore.
+  Le richieste vengono lette insieme nel pannello. Tieni sotto controllo
+  le dimensioni, applica i tempi di conservazione e pianifica un archivio
+  per singola pratica prima di passare a volumi elevati.
+
+POSTA · DA PROVARE SOLO DOPO L'INSTALLAZIONE
+
+• In Email e notifiche → Destinatari, lascia Test e verifica la casella.
+  Anche conferme, avvisi interni e risposte manuali passano da lì.
+  Controlla destinatari dei due moduli, modelli e automatismi.
+• Impostazioni → Azienda contiene l'indirizzo mittente. Verifica che sia
+  autorizzato dal provider. Impostazioni → Posta SMTP accetta host, utente,
+  password e 587 STARTTLS o 465 TLS. Usa un certificato valido.
+  Nessun servizio esterno è configurato nello ZIP. La libreria PHPMailer
+  è inclusa, con licenza in marmorini-private/vendor/LICENSE.
+• Solo quando vuoi iniziare il collaudo, abilita SMTP mantenendo Test.
+  Invia una richiesta fittizia per modulo e prova una risposta manuale.
+  Verifica ricezione, spam, mittente, Reply-To, logo, testo e resa mobile.
+  L'anteprima grafica è indicativa. L'accettazione SMTP non garantisce
+  la consegna alla casella. L'applicazione non legge la posta in arrivo.
+• Se l'invio fallisce, verifica in Richieste. La pratica è registrata
+  prima del tentativo. Nessuna coda o reinvio automatico per i messaggi
+  sospesi o falliti. Risposte di test e note non chiudono la richiesta.
+• Prima della pubblicazione elimina i dati di prova, verifica nuovamente
+  gli indirizzi interni, passa a Produzione solo dopo il collaudo.
+
+PRIVACY, STATISTICHE E RILASCIO
+
+• Fai confermare al titolare l'informativa e i recapiti. Verifica con il
+  provider effettivi tempi di log e backup, localizzazione nello SEE,
+  assistenza e posta. Il testo considera risposta, assistenza e preventivi,
+  senza marketing o elaborazione delle richieste con IA.
+  Le note interne di conservazione non modificano il testo pubblico.
+  La revisione a 90 giorni è un promemoria modificabile. La cancellazione
+  è manuale e va applicata anche a caselle, esportazioni e altre copie.
+• Le statistiche sono facoltative e disattivate. Se le attivi, l'app
+  conserva conteggi separati per giorno fino a 90 giorni, con pulizia
+  alla visita successiva e cancellazione alla disattivazione. Mostra
+  passaggi diretti da 10 occorrenze. Area Italia/estero solo se il server
+  fornisce GEOIP_COUNTRY_CODE. Fasce di larghezza solo se il browser
+  fornisce Sec-CH-Viewport-Width. Nessuna risoluzione esatta, geolocalizzazione
+  esterna o cronologia individuale. Le configurazioni dei log del server
+  rimangono indipendenti. Riesamina l'informativa se aggiungi altri servizi.
+• Canonical e sitemap sono per https://www.fratellimarmorini.it/.
+  Lascia noindex sul collaudo. Per il passaggio definitivo fai un backup,
+  usa la copia collaudata con la relativa configurazione e database.
+  Mantieni separati ambiente di prova e produzione. Abilita l'indicizzazione
+  solo sul dominio finale da Impostazioni → Azienda. Verifica redirect,
+  HTTPS, sitemap e vecchi URL. Conserva una copia ripristinabile del sito
+  precedente. Non sovrapporre alla cieca regole e file di WordPress.
+• Backup coordinato di database, www e marmorini-private, compreso storage.
+  Proteggi i backup con la stessa attenzione riservata ai dati del sito.
+  Non sovrascrivere una versione già installata con questo ZIP.
+

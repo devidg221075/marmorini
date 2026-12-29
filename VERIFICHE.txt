@@ -1,0 +1,35 @@
+RIEPILOGO DI COLLAUDO · 29 dicembre 2026
+Fratelli Marmorini · pacchetto cPanel
+
+Ambiente temporaneo locale su Mac, PHP 8.3.32, MariaDB 10.11.20,
+server HTTP di sviluppo in loopback. Dati di prova separati dallo ZIP.
+
+ESITO POSITIVO
+• Sintassi dei 43 file PHP e degli script del sito e del pannello.
+• Installazione in 4 passaggi su database esistente. Rifiuto del prefisso
+  occupato, tabella preesistente conservata, blocco al secondo accesso.
+• Accesso amministrativo, pannello vuoto, logout e nuova richiesta di login.
+• HTTP sulle 15 pagine con controllo H1, noindex di prova e lettura JSON-LD.
+  Verificati 46 URL interni distinti tra collegamenti e risorse.
+• Invio locale dei due moduli con dati fittizi, scrittura sul database,
+  conferma a video e corretta distinzione tra contatti e preventivi.
+  SMTP rimasto spento. Nessun messaggio inviato.
+• Aggiornamento rubrica, rifiuto di un salvataggio con versione superata.
+• Aggiornamento titolo homepage, testo card e fotografia di servizio,
+  conversione WebP, recupero via HTTP e registrazione di conteggi di prova.
+• Esecuzione JavaScript delle 12 sezioni con e senza richieste, finestre
+  di modifica e anteprime in ambiente DOM simulato. Verificati anche 10
+  gestori di salvataggio lato client con risposta simulata. I controlli
+  HTTP e database elencati sopra sono stati effettuati separatamente.
+
+DA VERIFICARE SUL SERVER
+• Impostazioni cPanel, versione e moduli PHP, Apache o LiteSpeed, HTTPS,
+  autorizzazioni, limiti di caricamento e database effettivo.
+• Recapito SMTP, filtri antispam, autenticazione dominio e resa nei client.
+• Verifica visiva su dispositivi reali, prestazioni, accessibilità e
+  indicizzazione pubblica. Nessuna attestazione di conformità normativa
+  o di sicurezza. Approvare informative e procedure prima della pubblicazione.
+
+Questo archivio non contiene password di accesso, utenti di esempio,
+configurazione di prova o copie di database. Il codice di attivazione
+privato è separato dai file pubblici e va custodito.
